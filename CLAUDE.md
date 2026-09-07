@@ -527,6 +527,15 @@ Facts that cost a whole debugging round because they were not written down:
 
 ## Live issues to know about
 
+- **The ScriptAPI is a live cheat surface, and it needs a scope decision.**
+  `script/` still loads every script in `<gameDir>/Tsunami/scripts/` at startup,
+  registers them through `ModuleManager.addModule`, and hands them
+  `aimAtRotation` (whose own KDoc says it bypasses anti-cheat checks),
+  `attackEntityJs`, `strafe` and unrestricted reflection. That is a KillAura in
+  about forty lines of JavaScript. `docs/module-inventory.md` predicted exactly
+  this at the strip and it was never dispositioned. Full finding and the three
+  options in `docs/known-issues.md`; **do not act on it without asking Nathan** -
+  it is user-facing scope.
 - **The ClickGUI first-setting-only bug is fixed and committed (`035a0d046`),
   but has not been seen in a running client yet.** It affected every setting in
   the client: only the first change per module selection reached the backend.

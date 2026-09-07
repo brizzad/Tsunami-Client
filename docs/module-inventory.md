@@ -131,14 +131,33 @@ argument: every module under `exploit`, `world`, `fun`, and all of
 ## What this does not cover
 
 The module tree is not the whole strip. These also carry cheat machinery and
-need their own pass:
+need their own pass. **Checked 2026-09-07: one of the five has had it.**
 
-- `features/spoofer/` — client/server spoofing
-- `deeplearn/` — the TensorFlow rotation system, i.e. aimbot infrastructure
-- `features/blink/` — packet delay
-- `utils/aiming/` — rotation spoofing used by the combat modules
-- `script/` — the ScriptAPI, which can re-add anything removed here unless it
-  is constrained or dropped
+| Subsystem | What it is | State on `main` |
+| --- | --- | --- |
+| `deeplearn/` | the TensorFlow rotation system, i.e. aimbot infrastructure | **gone** |
+| `utils/aiming/` | rotation spoofing used by the combat modules | **39 files, intact and initialized** |
+| `script/` | the ScriptAPI, which can re-add anything removed here | **23 files, intact and auto-loading** |
+| `features/blink/` | packet delay | 3 files, initialized |
+| `features/spoofer/` | client/server spoofing | 6 files, config-rooted |
+
+`LiquidBounce.kt` `initializeManagers` touches `RotationManager`, `BlinkManager`
+and `PostRotationExecutor`; `initializeFeatures` calls `ScriptManager.loadAll`.
+None of it sits behind a dev flag.
+
+Blink and the spoofers are supporting machinery with no user-facing entry point.
+The aiming utilities are also load-bearing for kept code — `MlgHelper`'s block
+placer, `InteractionUtils` and both raytracers route through `RotationManager` —
+so deleting them wholesale is not a small job.
+
+**The ScriptAPI is the one that matters, because it is a live cheat surface
+rather than dormant machinery.** It auto-loads any script from
+`<gameDir>/Tsunami/scripts/`, registers what it finds through
+`ModuleManager.addModule`, and hands it `aimAtRotation` (with
+`MovementCorrection.SILENT`), `attackEntityJs`, `strafe` and raw packet access.
+That is a KillAura in about forty lines of JavaScript, in the client this fork
+exists to be the opposite of. `docs/known-issues.md` has the full finding and
+the options. It needs a decision.
 
 Removing a module is also not just deleting its file: most register events,
 mixins and settings elsewhere. The mixin configs under
