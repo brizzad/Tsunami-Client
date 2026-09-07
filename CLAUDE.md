@@ -110,6 +110,17 @@ rather than guessing, the shapes are not all alike. The three that matter:
 | One module's settings tree | `GET /client/modules/settings?name=X` |
 | Write it back | `PUT /client/modules/settings?name=X` |
 | Toggle a module | `POST /client/modules/toggle` with `{name, enabled}` |
+| List HUD components + sizes | `GET /client/components/native` |
+| One component's settings | `GET`/`PUT /client/components/{id}/settings` |
+| Move one (what a drag sends) | `POST /client/components/{id}/alignment` |
+| What the HUD editor offers | `GET /client/components/{themeId}/catalog` |
+| Load a save, no UI needed | `POST /client/worlds/join` with `{"name": "New World"}` |
+
+**`GET /client/components/native` 500s if you ask too early**, with
+`IllegalStateException: Rendersystem called from wrong thread` - it sizes the
+components on the calling thread. Wait for `Tsunami has been successfully
+initialized` in `run/logs/latest.log` before the first call; it is reliable
+after that. Nothing else here has that constraint.
 
 Auth is `?lb_code=` on the query string (or the `lb_auth` cookie); an
 `Authorization` header is **not** accepted and returns
@@ -200,6 +211,30 @@ sends, and the payload is flat with *tag* strings -
 `{"horizontalAlignment":"Left","verticalAlignment":"Top","horizontalOffset":123,"verticalOffset":45}`.
 `"LEFT"` is the TypeScript enum key and is rejected with a 400.
 
+**Proving it reached the screen, with no keyboard input at all.** A 204 from that
+POST only says the value was stored; ArmorHud stored it happily for months while
+drawing beside the hotbar, because its renderer ignored the alignment unless the
+anchor was `FREE`. The loop that settles it, used on 2026-09-07:
+
+```sh
+# 1. force the component visible regardless of game state, via its settings PUT
+#    (ArmorHud: Enabled=true, WidgetShown=Always - it draws nothing without armour)
+# 2. get into a world without touching the UI
+curl -s -X POST ".../client/worlds/join?lb_code=devcode01"   -H 'Content-Type: application/json' --data-binary '{"name":"New World"}'
+# 3. shoot, move, shoot
+powershell -File scripts/harness/window.ps1 -Action shot -Out before.png
+curl -s -X POST ".../client/components/{id}/alignment?lb_code=..." ...
+powershell -File scripts/harness/window.ps1 -Action shot -Out after.png
+# 4. diff the old spot, the new spot, and a control region
+powershell -File scripts/harness/measure.ps1 -Mode diff -A before.png -B after.png -X .. -Y .. -W .. -H ..
+```
+
+Read **both** the vacated and the occupied region, plus a control: 47.0 at the new
+location and 47.0 at the old against 0.9 on untouched sky is a move. Only the new
+region changing could be something else drawing. Because no key or mouse event is
+ever sent, the camera cannot drift between frames, which is what makes a control
+region near zero possible at all. `scripts/harness/README.md` has the rest.
+
 ## Changing the theme — the ClickGUI and the HUD
 
 The interface is a **Svelte 5** app in `src-theme/`, built into the jar. Its
@@ -220,6 +255,26 @@ gate — it is clean apart from one unused-CSS warning in `menu/title/Title.svel
 `bun` is not installed on this machine. Neither is `python` or `python3` — those
 are Microsoft Store shims that answer and then fail; **Python is `py`** (3.12.0).
 For a scripted edit, `node -` with a heredoc is the path of least resistance.
+
+**Check the line endings before a scripted edit.** `docs/module-inventory.md` is
+CRLF; every other doc in this repo is LF. A `String.replace` with an LF-newline
+needle silently fails to match on it - no error, no change, and the script exits
+0 reporting success. Normalise, edit, restore:
+
+```js
+const raw = fs.readFileSync(f, 'utf8');
+let s = raw.replace(/
+/g, '
+');
+// ... edit s ...
+fs.writeFileSync(f, s.replace(/
+/g, '
+'));   // only if it was CRLF
+```
+
+Always assert the needle was found (`if (!s.includes(old)) throw`) rather than
+trusting a clean exit, and check `git diff --stat` afterwards: a whole-file
+rewrite where you expected five changed lines means the endings flipped.
 
 **Never `bind:` into a `$:` derived array.** This one mistake caused the worst
 bug the client has had, described under live issues below.
