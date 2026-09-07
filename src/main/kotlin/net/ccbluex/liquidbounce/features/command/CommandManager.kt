@@ -35,6 +35,7 @@ import net.ccbluex.liquidbounce.features.command.commands.client.CommandDebug
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandFriend
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandHelp
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandHide
+import net.ccbluex.liquidbounce.features.command.commands.client.CommandPacks
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandLocalConfig
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandPanic
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandScript
@@ -127,6 +128,7 @@ object CommandManager : Collection<Command> by commandSet {
             CommandBinds,
             CommandClear,
             CommandHide,
+            CommandPacks,
             CommandInvsee,
             CommandPanic,
             CommandValue,
