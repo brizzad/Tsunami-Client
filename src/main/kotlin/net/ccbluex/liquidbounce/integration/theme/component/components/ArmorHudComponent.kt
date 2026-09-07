@@ -61,17 +61,21 @@ object ArmorHudComponent : NativeHudComponent(
         verticalAlignment = Alignment.ScreenAxisY.BOTTOM,
         verticalOffset = 60,
     ),
-    description = "Your armour and its durability, beside the hotbar.",
+    description = "Your armour and its durability. Drag it anywhere.",
 ) {
 
     enum class Anchor(override val tag: String) : Tagged {
         /**
-         * Wherever you dragged it in the HUD editor.
+         * Wherever you dragged it in the HUD editor. The default, so that dragging
+         * this component in the editor does what dragging anything else there does.
          *
-         * The other four anchors predate the editor and are uku's own: they are
-         * computed against the hotbar and the screen edges every frame, which is why
-         * HOTBAR can dodge the offhand slot and a stored x/y could not. Pick this one
-         * to place the widget by hand instead.
+         * The other four predate the editor and are uku's own: they are recomputed
+         * against the hotbar and the screen edges every frame, which is how HOTBAR
+         * dodges the offhand slot and the attack indicator. A stored x/y cannot,
+         * because [Alignment] keeps raw pixels and divides by the GUI scale, so one
+         * stored offset does not hold across scales. That is why they are still here
+         * and why HOTBAR is worth picking deliberately - it is the only one that
+         * tracks the hotbar rather than sitting at a remembered spot.
          */
         FREE("Free"),
 
@@ -133,7 +137,7 @@ object ArmorHudComponent : NativeHudComponent(
         PERCENTAGE("Percentage")
     }
 
-    val anchor by enumChoice("Anchor", Anchor.HOTBAR)
+    val anchor by enumChoice("Anchor", Anchor.FREE)
     val side by enumChoice("Side", Side.LEFT)
     val orientation by enumChoice("Orientation", Orientation.HORIZONTAL)
     val style by enumChoice("Style", Style.HOTBAR)

@@ -369,11 +369,29 @@ gate. Both now exist on `HudComponent`, dispatched through a shared
 `utils/input/Bindable` that `ModuleManager` matches key events against - so every
 HUD component is bindable now, including the theme's and the minimap's.
 
-**ArmorHud keeps its own anchors and gains `Free`.** Its `HOTBAR` anchor is
-recomputed every frame against the hotbar, the offhand slot and the attack
-indicator, which a stored x/y cannot express - so the four uku anchors stayed and
-a fifth, `Free`, defers to the dragged position. Default is unchanged, so nobody's
-HUD moved.
+**ArmorHud keeps its own anchors, and `Free` is now the default (2026-09-07).**
+Its `HOTBAR` anchor is recomputed every frame against the hotbar, the offhand slot
+and the attack indicator, which a stored x/y cannot express - so the four uku
+anchors stayed and a fifth, `Free`, defers to the dragged position.
+
+`Free` shipped as the *non*-default at first, on the reasoning that nobody's HUD
+should move. That was the wrong trade and Nathan called it: with `HOTBAR` selected
+the editor moves the drag handle and the widget stays beside the hotbar, because
+`ArmorHudRenderer` only reads `editorBounds` when the anchor is `FREE`. A
+component that visibly ignores a drag is worse than one that starts somewhere
+slightly different, and ArmorHud was the only draggable component with that
+behaviour.
+
+**The out-of-box position therefore moved, and it could not be avoided.** There is
+no static alignment that reproduces `HOTBAR` across GUI scales: `HOTBAR` computes
+in GUI-scaled units every frame, while `Alignment` stores raw pixels and divides
+by `guiScale`, so an offset matching at scale 2 is wrong at 3. The default
+alignment is the component's existing one - centred, 60px up from the bottom,
+which clears the status bars - rather than an approximation of the hotbar spot
+that would only hold at one scale. Anyone who wants the old behaviour picks
+`Hotbar`, which is still the only anchor that tracks the hotbar rather than
+sitting at a remembered spot. A stored `Anchor` is untouched, so only fresh
+configs see the new default.
 
 **Verified in a running client.** `GET /client/components/native` lists all six
 with non-zero sizes; the five are gone from `/client/modules` (69 registered, was
@@ -381,6 +399,18 @@ with non-zero sizes; the five are gone from `/client/modules` (69 registered, wa
 `POST /client/components/{id}/alignment` - the call a drag makes - moved it to
 `Left+123 / Top+45` and it drew there, in the upper left rather than beside the
 hotbar. `./gradlew clean build` is green with `:test` and `:detekt`.
+
+**A bundled mod cannot be dragged, and Jade is the one people ask about.** The
+editor moves `HudComponent`s and nothing else; Jade draws its own tooltip from
+inside its own jar, so there is no handle here to drag. Making it draggable would
+mean reimplementing its renderer as a native component, which is a project rather
+than a fix, and the same applies to every other bundled mod.
+
+What Jade does have is position in the ClickGUI: `Jade -> Overlay ->
+PositionX`/`PositionY` and `AnchorX`/`AnchorY` as 0-1 sliders, plus `Scale`.
+Driven on 2026-09-07, `overlay.overlayPosX` moved 1 -> 0.25 -> 1 in Jade's own
+config each time. So Jade is positionable by slider, not by drag - say that
+plainly rather than letting "move the HUD" imply the editor covers it.
 
 Two were deliberately left as modules. **PotionTimers** draws onto the vanilla
 effect icons and **HitDirection** is an arc centred on the crosshair; neither is
