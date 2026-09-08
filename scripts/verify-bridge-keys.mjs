@@ -253,9 +253,29 @@ function promotedBridges(root) {
             else if (e.name.startsWith("Module") && e.name.endsWith(".kt")) {
                 const text = fs.readFileSync(full, "utf8");
                 if (!text.includes("ModuleBundledMods.applyTo")) continue;
-                const store = text.match(/ModConfigStore\.(?:json|properties|toml|equalsSeparated)\(\s*"([^"]+)"/);
+                const marker = "ModConfigStore.";
+                let declared = null;
+                const at = text.indexOf(marker);
+                if (at >= 0) {
+                    const q1 = text.indexOf('"', at);
+                    const q2 = q1 < 0 ? -1 : text.indexOf('"', q1 + 1);
+                    if (q1 > 0 && q2 > q1) declared = text.slice(q1 + 1, q2);
+                }
+                /*
+                 * Jade and Shield Statuses keep their store in a shared
+                 * Bundled*Config.kt and import it, so the module file declares none
+                 * of its own. Without this they are skipped and their keys go
+                 * uncounted - the same silent coverage drop as before, one level
+                 * further in: 263 keys became 179 and the run stayed green.
+                 */
+                const shared = {
+                    ModuleJade: "jade/jade.json",
+                    ModuleShieldStatuses: "shieldstatus.json",
+                };
+                const name = e.name.replace(/\.kt$/, "");
+                const store = declared ?? shared[name];
                 if (!store) continue;
-                out.push({name: e.name.replace(/.kt$/, ""), store: store[1], text});
+                out.push({name, store, text});
             }
         }
     };
@@ -268,7 +288,7 @@ const promoted = promotedBridges(path.join(path.dirname(SOURCE), "..", "..", "..
 for (const bridge of promoted) {
     keyRe.lastIndex = 0;
     while ((m = keyRe.exec(bridge.text))) {
-        const key = m[1].replace(/\\/g, "\\");
+        const key = m[1].replace(/\\\\/g, "\\");
         if (!byStore.has(bridge.store)) byStore.set(bridge.store, new Set());
         byStore.get(bridge.store).add(key);
     }

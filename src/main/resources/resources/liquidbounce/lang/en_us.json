@@ -368,7 +368,16 @@
   "tsunami.module.serverIntegration.description": "Answers a partnered server that asks which client you are running.",
   "tsunami.module.hitboxes.description": "Draws the hitbox of every entity, and colours the one your crosshair is on.",
   "tsunami.module.betterHitreg.description": "Shows the flash and sound of a hit the moment you swing, instead of waiting for the server.",
-  "tsunami.module.skinLayers.description": "Draws the hat, jacket, sleeve and trouser layers of a skin with real depth. Applies at the next launch.",
+  "tsunami.module.skinLayers.description": "Draws the hat, jacket, sleeve and trouser layers of a skin with real depth. Applies at the next launch.",
+  "tsunami.module.jade.description": "The tooltip that names whatever you are looking at, with its harvest tool and progress bars. Applies at the next launch.",
+  "tsunami.module.viaFabricPlus.description": "Protocol translation, so one build can join servers from 1.8 up. Removing it is the launcher's mod list.",
+  "tsunami.module.shieldStatuses.description": "Tints a shield by what it is doing - raised, blocking, or axed and on cooldown. Applies at the next launch.",
+  "tsunami.module.appleSkin.description": "Saturation over the hunger bar, an exhaustion underlay, and food values on tooltips. Applies at the next launch.",
+  "tsunami.module.xaerosMinimap.description": "Xaero's minimap, with waypoints and deathpoints. Off by default: the client ships its own draggable minimap. Applies at the next launch.",
+  "tsunami.module.itemPhysic.description": "Dropped items lie and tumble on the ground instead of hovering. Applies at the next launch.",
+  "tsunami.module.healthIndicators.description": "Hearts above a player you can already see. Applies at the next launch.",
+  "tsunami.module.replayMod.description": "Records what you play so it can be replayed and filmed afterwards. Applies at the next launch.",
+  "tsunami.module.voiceChat.description": "Proximity voice chat on servers that run it. Applies at the next launch.",
   "tsunami.module.bundledMods.description": "Settings for the mods Tsunami ships alongside itself. Changes apply on the next launch.",
   "tsunami.module.potionTimers.description": "Draws a depletion bar under each status effect, so you can see what is about to run out.",
   "tsunami.module.totemEffect.description": "Renders an effect when players use a totem of undying.",

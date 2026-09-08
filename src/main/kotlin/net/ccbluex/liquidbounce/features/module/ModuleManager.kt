@@ -74,6 +74,15 @@ import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleBundledMods
 import net.ccbluex.liquidbounce.features.module.modules.render.ModulePotionTimers
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleBetterHitreg
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleSkinLayers
+import net.ccbluex.liquidbounce.features.module.modules.render.ModuleJade
+import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleViaFabricPlus
+import net.ccbluex.liquidbounce.features.module.modules.render.ModuleShieldStatuses
+import net.ccbluex.liquidbounce.features.module.modules.render.ModuleAppleSkin
+import net.ccbluex.liquidbounce.features.module.modules.render.ModuleXaerosMinimap
+import net.ccbluex.liquidbounce.features.module.modules.render.ModuleItemPhysic
+import net.ccbluex.liquidbounce.features.module.modules.render.ModuleHealthIndicators
+import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleReplayMod
+import net.ccbluex.liquidbounce.features.module.modules.misc.ModuleVoiceChat
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleHitboxes
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleColorSaturation
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleItemDespawn
@@ -358,6 +367,15 @@ object ModuleManager : EventListener, Collection<ClientModule> by modules {
             ModuleHitboxes,
             ModuleBetterHitreg,
             ModuleSkinLayers,
+            ModuleJade,
+            ModuleViaFabricPlus,
+            ModuleShieldStatuses,
+            ModuleAppleSkin,
+            ModuleXaerosMinimap,
+            ModuleItemPhysic,
+            ModuleHealthIndicators,
+            ModuleReplayMod,
+            ModuleVoiceChat,
             ModulePotionTimers,
             ModuleBundledMods,
             ModuleChunkBorders,
