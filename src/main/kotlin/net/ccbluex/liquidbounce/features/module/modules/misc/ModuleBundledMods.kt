@@ -92,7 +92,7 @@ import net.ccbluex.liquidbounce.utils.client.logger
  * A jar cannot be unloaded at runtime, so for most of these the ClickGUI can
  * reconfigure the mod but not switch it off - that is the launcher's per-build
  * mod list. The exceptions are the mods carrying their own enable flag:
- * [ShieldStatuses]' ModEnabled and [Ixeris]' per-platform switches are exposed
+ * [ShieldStatuses]' Enabled and [Ixeris]' per-platform switches are exposed
  * here precisely because they are real off switches.
  */
 object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
@@ -117,6 +117,7 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
         tree(VoiceChat)
         tree(ReplayMod)
         tree(HealthIndicators)
+        tree(ViaFabricPlus)
     }
 
     /**
@@ -472,7 +473,7 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
     object Iris : ValueGroup("Iris") {
         private val store = ModConfigStore.properties("iris.properties")
 
-        val enableShaders by boolean("EnableShaders", store.readBoolean("enableShaders") ?: true)
+        val enableShaders by boolean("Enabled", store.readBoolean("enableShaders") ?: true)
             .onChanged { write("enableShaders" to it) }
 
         /**
@@ -515,7 +516,8 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
      * ItemPhysic. Keys verified against a real `itemphysic-client.json`, which
      * nests everything under `rendering`, hence the dotted paths.
      *
-     * [vanillaRendering] is the off switch: with it on, ItemPhysic hands dropped
+     * [enabled] is the off switch. It writes ItemPhysic's `vanillaRendering`
+     * inverted, so that switching it off hands dropped
      * items back to the vanilla renderer and stops changing anything.
      *
      * Worth knowing while testing: the client's own `FlatItems` module also
@@ -527,10 +529,20 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
     object ItemPhysic : ValueGroup("ItemPhysic") {
         private val store = ModConfigStore.json("itemphysic-client.json")
 
-        val vanillaRendering by boolean(
-            "VanillaRendering",
-            store.readBoolean("rendering.vanillaRendering") ?: false
-        ).onChanged { write("rendering.vanillaRendering" to it) }
+        /**
+         * The mod's off switch, the right way round.
+         *
+         * ItemPhysic stores `rendering.vanillaRendering` - *true* means "draw
+         * items the vanilla way", i.e. the mod off. Surfacing that flag raw made
+         * the ClickGUI switch mean the opposite of what it read: ticking
+         * "VanillaRendering" turned ItemPhysic off, and a player looking for an
+         * off switch would tick it expecting the reverse. This inverts on both
+         * sides, so `Enabled` means enabled.
+         */
+        val enabled by boolean(
+            "Enabled",
+            !(store.readBoolean("rendering.vanillaRendering") ?: false)
+        ).onChanged { write("rendering.vanillaRendering" to !it) }
 
         /** Upstream's older tumble, kept for people who prefer it. */
         val oldRotation by boolean("OldRotation", store.readBoolean("rendering.oldRotation") ?: false)
@@ -591,14 +603,15 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
      * removed so the choice is visible and the player's own, but it is not on
      * by default and should not be made so.
      *
-     * [displayMinimap] is the off switch, which matters more here than usual:
+     * [enabled] is the off switch, which matters more here than usual:
      * the client already draws its own minimap, so running both puts two on
      * screen at once.
      */
     object XaerosMinimap : ValueGroup("XaerosMinimap") {
         private val store = ModConfigStore.equalsSeparated("xaero/minimap/profiles/default.cfg")
 
-        val displayMinimap by boolean("DisplayMinimap", store.readBoolean("display_minimap") ?: true)
+        /** Xaero's own master flag: with it off the minimap does not draw. */
+        val enabled by boolean("Enabled", store.readBoolean("display_minimap") ?: true)
             .onChanged { write("display_minimap" to it) }
 
         /** See the scope note on this group. Off by default, deliberately. */
@@ -779,6 +792,98 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
      * `-invisible-support` fork - which exists specifically to show hearts through
      * invisibility - is not the one bundled.
      */
+    /**
+     * ViaFabricPlus. Keys read from a real `viafabricplus/settings.json`, which
+     * is nested a section deep, so every path here is `section.key`.
+     *
+     * **There is no off switch, and that is the mod, not an omission.** It has a
+     * protocol selector rather than an enable flag - the toggle is the launcher's
+     * Recommended-mods list, which removes the jar rather than quieting it. That
+     * is the recorded exception in CLAUDE.md, and it is why this group opens with
+     * settings instead of `Enabled`.
+     *
+     * **Only the booleans are bridged.** The file also holds enum-valued strings
+     * ("auto", "disabled", "kick", "right_top", "vanilla_and_modded"), and the
+     * recipe is explicit that enum constants come from the jar rather than from
+     * whichever value a config happens to be sitting on. Bridging those means
+     * `javap` on the enum classes first; guessing one produces a value the mod
+     * cannot load.
+     *
+     * The `debug` and `authentication` sections are deliberately absent.
+     * `debug` is developer flags - the same reason Lithium's mixin kill-switches
+     * are not dressed up as options - and `authentication` configures session
+     * verification, which is the Simple Voice Chat argument: half-bridging a
+     * credential path is how someone ends up in a state they did not choose.
+     */
+    object ViaFabricPlus : ValueGroup("ViaFabricPlus") {
+        private val store = ModConfigStore.json("viafabricplus/settings.json")
+
+        /** Remember the version you picked instead of asking every launch. */
+        val saveProtocolVersion by boolean(
+            "SaveSelectedVersion",
+            store.readBoolean("general.save_selected_protocol_version") ?: true
+        ).onChanged { write("general.save_selected_protocol_version" to it) }
+
+        val showClassicLoading by boolean(
+            "ClassicLoadingProgress",
+            store.readBoolean("general.show_classic_loading_progress") ?: true
+        ).onChanged { write("general.show_classic_loading_progress" to it) }
+
+        /** Show the version a server advertises in the server list. */
+        val showAdvertisedVersion by boolean(
+            "ShowServerVersion",
+            store.readBoolean("general.show_advertised_server_version") ?: true
+        ).onChanged { write("general.show_advertised_server_version" to it) }
+
+        val legacySkins by boolean(
+            "SkinsInLegacyVersions",
+            store.readBoolean("general.load_skins_and_skulls_in_legacy_versions") ?: true
+        ).onChanged { write("general.load_skins_and_skulls_in_legacy_versions" to it) }
+
+        val alphaInventoryActions by boolean(
+            "AlphaInventoryActions",
+            store.readBoolean("general.emulate_inventory_actions_in_alpha_versions") ?: true
+        ).onChanged { write("general.emulate_inventory_actions_in_alpha_versions" to it) }
+
+        val saveScrollPosition by boolean(
+            "SaveScrollPosition",
+            store.readBoolean("general.save_scroll_position_in_slot_screens") ?: true
+        ).onChanged { write("general.save_scroll_position_in_slot_screens" to it) }
+
+        /** Off in the mod's own default, and left that way here. */
+        val blockConnections by boolean(
+            "ExperimentalBlockConnections",
+            store.readBoolean("general.experimental_block_connections") ?: false
+        ).onChanged { write("general.experimental_block_connections" to it) }
+
+        val removeBubblePop by boolean(
+            "RemoveBubblePopSound",
+            store.readBoolean("visual.remove_bubble_pop_sound") ?: false
+        ).onChanged { write("visual.remove_bubble_pop_sound" to it) }
+
+        val hideEmptyBubbles by boolean(
+            "HideEmptyBubbleIcons",
+            store.readBoolean("visual.hide_empty_bubble_icons") ?: false
+        ).onChanged { write("visual.hide_empty_bubble_icons" to it) }
+
+        val hideVillagerProfession by boolean(
+            "HideVillagerProfession",
+            store.readBoolean("visual.hide_villager_profession") ?: false
+        ).onChanged { write("visual.hide_villager_profession" to it) }
+
+        val bedrockReplacePort by boolean(
+            "BedrockReplaceDefaultPort",
+            store.readBoolean("bedrock.replace_default_port") ?: true
+        ).onChanged { write("bedrock.replace_default_port" to it) }
+
+        val bedrockExperimental by boolean(
+            "BedrockExperimentalFeatures",
+            store.readBoolean("bedrock.experimental_features") ?: true
+        ).onChanged { write("bedrock.experimental_features" to it) }
+
+        private fun write(pair: Pair<String, Any>) = applyTo(store, "viafabricplus", pair)
+    }
+
     object HealthIndicators : ValueGroup("HealthIndicators") {
         // Seeded, because this mod writes its config only once something changes
         // in its own screen - so without a seed the very first ClickGUI change
@@ -1308,15 +1413,44 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
 
         /** The on-screen readouts and the toast filter. */
         object Overlay : ValueGroup("Overlay") {
-            val showFps by boolean("ShowFps", seBool("extra_settings.show_fps", false))
-                .onChanged { seWrite("extra_settings.show_fps" to it) }
+
+            /**
+             * Master switch for the two readouts Sodium Extra *draws*, synthesised
+             * because the mod has no enable flag of its own.
+             *
+             * Deliberately narrow. Sodium Extra is mostly an options screen for
+             * things vanilla already renders - particles, weather, fog - and a
+             * master over all of that would be an off switch that costs frames,
+             * which is the opposite of the rule's intent. What it adds to the
+             * screen is the FPS line and the coordinates line; those are what a
+             * player means by turning it off.
+             *
+             * The toasts, the F3 refresh rate and the cloud height are filters
+             * and tweaks over vanilla's own rendering, not overlays of Sodium
+             * Extra's, so they stay independent.
+             *
+             * Explicit type: the two lambdas below read this, and Kotlin's
+             * inference otherwise chases itself in a circle.
+             */
+            val enabled: Boolean by boolean(
+                "Enabled",
+                seBool("extra_settings.show_fps", false) || seBool("extra_settings.show_coords", false)
+            ).onChanged { on ->
+                seWrite(
+                    "extra_settings.show_fps" to (on && showFps),
+                    "extra_settings.show_coords" to (on && showCoords)
+                )
+            }
+
+            val showFps: Boolean by boolean("ShowFps", seBool("extra_settings.show_fps", false))
+                .onChanged { seWrite("extra_settings.show_fps" to (enabled && it)) }
 
             /** The longer FPS line, with the minimum and average beside the current. */
             val extendedFps by boolean("ExtendedFps", seBool("extra_settings.show_f_p_s_extended", true))
                 .onChanged { seWrite("extra_settings.show_f_p_s_extended" to it) }
 
-            val showCoords by boolean("ShowCoords", seBool("extra_settings.show_coords", false))
-                .onChanged { seWrite("extra_settings.show_coords" to it) }
+            val showCoords: Boolean by boolean("ShowCoords", seBool("extra_settings.show_coords", false))
+                .onChanged { seWrite("extra_settings.show_coords" to (enabled && it)) }
 
             val corner by enumChoice(
                 "Corner",
@@ -1683,8 +1817,9 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
      */
     object ShieldStatuses : ValueGroup("ShieldStatuses") {
 
-        val modEnabled by boolean(
-            "ModEnabled",
+        /** The mod's own master flag, surfaced under the standard name. */
+        val enabled by boolean(
+            "Enabled",
             shieldStore.readBoolean("General/Global Options/Mod Enabled") ?: true
         ).onChanged { shieldWrite("General/Global Options/Mod Enabled" to it) }
 

@@ -47,5 +47,10 @@ internal fun <T> seEnum(entries: List<T>, key: String, fallback: T): T where T :
     return entries.firstOrNull { it.key == stored } ?: fallback
 }
 
-internal fun seWrite(pair: Pair<String, Any>) =
-    ModuleBundledMods.applyTo(sodiumExtraStore, SODIUM_EXTRA_ID, pair)
+/**
+ * Vararg, so a synthesised master switch can write its whole set in one call -
+ * one file write and one chat line, rather than one per member. [applyTo] has
+ * always taken varargs; this only stopped passing them through.
+ */
+internal fun seWrite(vararg pairs: Pair<String, Any>) =
+    ModuleBundledMods.applyTo(sodiumExtraStore, SODIUM_EXTRA_ID, *pairs)

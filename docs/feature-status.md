@@ -508,6 +508,60 @@ session server still returns the current name only. The remaining route is
 third-party aggregators, which means sending player UUIDs to someone else —
 the exact category this fork spent a session removing. Not built.
 
+## Bundled mods: toggles, config and the HUD editor
+
+Audited 2026-09-08 against a **running client** over its interop API, not by
+reading source. What it found and what was changed:
+
+**Every bundled mod that reaches the screen has a working off switch in the
+ClickGUI.** `verify-bridge-keys.mjs` resolves **263 keys, 0 missing, 0
+unverified**, and **16/16 bridge mod ids match an installed jar**. Two switches
+were driven end to end: AppleSkin's `Enabled` wrote all five of its display
+flags false in `appleskin.json5`, and Xaero's wrote `display_minimap = false`.
+
+**The off switches are now all called `Enabled`.** They were not: the audit found
+`ModEnabled` (Shield Statuses), `EnableShaders` (Iris), `DisplayMinimap` (Xaero's)
+and — worst — `VanillaRendering` (ItemPhysic), which was **inverted**: ticking it
+turned ItemPhysic *off*, so a player hunting for an off switch would tick it and
+get the opposite of what the label said. All four are `Enabled` now, and
+ItemPhysic inverts on both read and write so the switch means what it says.
+
+**Sodium Extra gained a synthesised master**, deliberately narrow. It governs the
+two readouts the mod actually draws — the FPS line and the coordinates line — and
+not its particle, weather or fog options, because a master over those would be an
+off switch that costs frames, which is the opposite of the rule's intent.
+
+**ViaFabricPlus is bridged** (12 boolean keys across `general`, `visual` and
+`bedrock`). Its `debug` and `authentication` sections are deliberately absent:
+debug is developer flags, and authentication configures session verification,
+which is the Simple Voice Chat argument. Its enum-valued keys ("auto",
+"disabled", "kick", …) stay out until the constants are read from the jar. It
+still has **no off switch**, which is the mod — the toggle is the launcher's
+Recommended-mods list, and that is the recorded exception.
+
+### No bundled mod is moveable with the HUD editor, and none can be
+
+The editor offers exactly **27 components — 6 native plus 21 web — and every one
+is Tsunami's own** (confirmed live from `/client/components/{theme}/catalog`). A
+bundled jar draws itself outside the `HudComponent` system, so Jade's tooltip,
+Xaero's minimap and Sodium Extra's FPS readout can never be dragged there. They
+are positioned through their own bridged settings instead — `ItemPhysic`'s
+`TooltipOffsetX/Y`, `SodiumExtra`'s `Corner`, Xaero's own alignment.
+
+Making one draggable would mean reimplementing its rendering as a
+`HudComponent`, which is what Tsunami's own `Minimap` already is.
+
+**Two minimaps exist and they are not the same thing.** `MinimapHudComponent` is
+Tsunami's own — draggable, default **off**, and it has no waypoints. Xaero's is a
+bundled jar — not draggable, default **on**, and it carries the waypoints and
+deathpoints the feature list promises. Removing either loses something, so both
+stay; the ClickGUI switch for Xaero's is how you pick.
+
+**They currently disagree about who ships.** `profiles.rs` bundles Xaero's;
+the live catalogue does not. So an offline launch gets Xaero's minimap and an
+online one gets no minimap at all until the player enables Tsunami's. That is a
+catalogue-versus-fallback drift, not a client bug — see the launcher's CLAUDE.md.
+
 ## Mod tools — 4/4
 
 | Item | Status | Notes |

@@ -76,6 +76,13 @@ const groupStores = {
     ItemPhysic: "itemphysic-client.json",
     XaerosMinimap: "xaero/minimap/profiles/default.cfg",
     GlintOutline: "enchantment-glint-outline.json",
+    // Added 2026-09-08. These carried Enabled switches that nothing checked:
+    // the script reported them "unchecked", and a mistyped key in any of them
+    // would have failed silently in exactly the way this script exists to catch.
+    VoiceChat: "voicechat/voicechat-client.properties",
+    ReplayMod: "replaymod.json",
+    HealthIndicators: "healthindicators.json",
+    ViaFabricPlus: "viafabricplus/settings.json",
 };
 
 /*
@@ -101,6 +108,8 @@ const lineFormats = {
     "badoptimizations.txt": {separator: ":", sections: false},
     "iris.properties": {separator: "=", sections: false},
     "xaero/minimap/profiles/default.cfg": {separator: "=", sections: false},
+    // Flat `key=value` with # comments, no sections - same shape as iris.properties.
+    "voicechat/voicechat-client.properties": {separator: "=", sections: false},
 };
 
 /** Split on unescaped dots, exactly as JsonConfigStore does. */
@@ -380,7 +389,16 @@ const installed = fabricIdsFrom(modsDir);
  * launcher bundles but has not downloaded yet reads as a wrong id, which is the
  * one thing this check exists to tell apart.
  */
-const cacheRoot = path.join(os.homedir(), ".gradle/caches/modules-2/files-2.1/maven.modrinth");
+/*
+ * Not every bundled mod is a Modrinth artifact. ViaFabricPlus is published under
+ * `com.viaversion`, so scanning only `maven.modrinth` reported it as "not
+ * installed here" while its jar sat in the cache one directory over - which
+ * reads identically to a wrong mod id, the single thing this check exists to
+ * tell apart.
+ */
+const cacheRoots = ["maven.modrinth", "com.viaversion"].map((group) =>
+    path.join(os.homedir(), ".gradle/caches/modules-2/files-2.1", group)
+);
 
 function cachedJars(root, depth = 0) {
     if (depth > 4) return [];
@@ -402,7 +420,7 @@ function cachedJars(root, depth = 0) {
     return out;
 }
 
-for (const jar of cachedJars(cacheRoot)) {
+for (const jar of cacheRoots.flatMap((root) => cachedJars(root))) {
     const id = readFabricId(jar);
     if (id && !installed.has(id)) installed.set(id, path.basename(jar));
 }
