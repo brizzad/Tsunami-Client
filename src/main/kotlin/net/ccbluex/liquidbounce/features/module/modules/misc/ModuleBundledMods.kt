@@ -103,7 +103,6 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
         tree(SodiumExtra)
         tree(ImmediatelyFast)
         tree(EntityCulling)
-        tree(SkinLayers)
         tree(Jade)
         tree(AppleSkin)
         tree(MoreCulling)
@@ -366,72 +365,6 @@ object ModuleBundledMods : ClientModule("BundledMods", ModuleCategories.MISC) {
     // nothing reads any more.
 
     /** 3D Skin Layers. Keys read from `Config` in the mod jar. */
-    object SkinLayers : ValueGroup("SkinLayers") {
-        private val store = ModConfigStore.json("skinlayers.json")
-
-        /**
-         * Master switch, and a synthesised one. 3D Skin Layers has no enable
-         * flag of its own - what it has is one flag per body part - so off here
-         * writes every one of them false in a single click and each layer falls
-         * back to the flat vanilla rendering the mod replaced. On restores the
-         * per-part choices below rather than switching everything on blindly.
-         *
-         * Defaults to off only when the mod's own config already has every
-         * layer off, so someone who turned them all off by hand is not
-         * overridden on the next start.
-         */
-        val enabled by boolean(
-            "Enabled",
-            (store.readBoolean("enableHat") ?: true) ||
-                (store.readBoolean("enableJacket") ?: true) ||
-                (store.readBoolean("enableLeftSleeve") ?: true) ||
-                (store.readBoolean("enableLeftPants") ?: true)
-        ).onChanged { applyAll(it) }
-
-        val hat: Boolean by boolean("Hat", store.readBoolean("enableHat") ?: true)
-            .onChanged { write("enableHat" to (enabled && it)) }
-
-        val jacket: Boolean by boolean("Jacket", store.readBoolean("enableJacket") ?: true)
-            .onChanged { write("enableJacket" to (enabled && it)) }
-
-        val sleeves: Boolean by boolean("Sleeves", store.readBoolean("enableLeftSleeve") ?: true)
-            .onChanged {
-                write("enableLeftSleeve" to (enabled && it), "enableRightSleeve" to (enabled && it))
-            }
-
-        val pants: Boolean by boolean("Pants", store.readBoolean("enableLeftPants") ?: true)
-            .onChanged {
-                write("enableLeftPants" to (enabled && it), "enableRightPants" to (enabled && it))
-            }
-
-        /** Player heads on blocks and in inventories get the same treatment. */
-        val skulls: Boolean by boolean("Skulls", store.readBoolean("enableSkulls") ?: true)
-            .onChanged { write("enableSkulls" to (enabled && it)) }
-
-        /** Beyond this, layers fall back to the flat vanilla rendering. */
-        val renderDistance by int("RenderDistance", store.readInt("renderDistanceLOD") ?: 24, 4..64)
-            .onChanged { write("renderDistanceLOD" to it) }
-
-        /** Re-applies every layer key against the master switch. */
-        private fun applyAll(on: Boolean) = write(
-            "enableHat" to (on && hat),
-            "enableJacket" to (on && jacket),
-            "enableLeftSleeve" to (on && sleeves),
-            "enableRightSleeve" to (on && sleeves),
-            "enableLeftPants" to (on && pants),
-            "enableRightPants" to (on && pants),
-            "enableSkulls" to (on && skulls)
-        )
-
-        private fun write(vararg pairs: Pair<String, Any>) =
-            // "skinlayers3d", not "3dskinlayers": the Modrinth slug and the Fabric
-            // mod id are reversed here. This was wrong from the day the bridge was
-            // written, and silently - the key resolved, the ClickGUI stored and
-            // redisplayed the value, and isModLoaded quietly refused the write, so
-            // all six settings did nothing. Found by pushing a value through in a
-            // running client and reading the mod's file back.
-            applyTo(store, "skinlayers3d", *pairs)
-    }
 
     /**
      * Jade, the WAILA-style block and entity readout.

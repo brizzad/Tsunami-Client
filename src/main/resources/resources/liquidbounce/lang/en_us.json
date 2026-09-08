@@ -368,6 +368,7 @@
   "tsunami.module.serverIntegration.description": "Answers a partnered server that asks which client you are running.",
   "tsunami.module.hitboxes.description": "Draws the hitbox of every entity, and colours the one your crosshair is on.",
   "tsunami.module.betterHitreg.description": "Shows the flash and sound of a hit the moment you swing, instead of waiting for the server.",
+  "tsunami.module.skinLayers.description": "Draws the hat, jacket, sleeve and trouser layers of a skin with real depth. Applies at the next launch.",
   "tsunami.module.bundledMods.description": "Settings for the mods Tsunami ships alongside itself. Changes apply on the next launch.",
   "tsunami.module.potionTimers.description": "Draws a depletion bar under each status effect, so you can see what is about to run out.",
   "tsunami.module.totemEffect.description": "Renders an effect when players use a totem of undying.",

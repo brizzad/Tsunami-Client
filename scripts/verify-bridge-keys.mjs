@@ -229,6 +229,50 @@ while ((m = sodiumConstRe.exec(source))) {
     if (!byStore.has("sodium-options.json")) byStore.set("sodium-options.json", new Set());
     byStore.get("sodium-options.json").add(m[1]);
 }
+/*
+ * Bridges promoted out of ModuleBundledMods into their own ClientModule.
+ *
+ * A bundled mod that is a feature in its own right gets a module row rather than
+ * a group buried in Misc, and its keys move to its own file with it. That file is
+ * not `ModuleBundledMods.kt`, so the scan above cannot see it - and this script's
+ * whole failure mode is that unseen keys are not reported missing, coverage just
+ * drops and the run still passes. Promoting SkinLayers took it from 263 keys to
+ * 257, green.
+ *
+ * Discovered rather than listed: any Module*.kt that calls
+ * `ModuleBundledMods.applyTo` is a promoted bridge, and its store is the
+ * `ModConfigStore` it declares. So the next promotion is covered without editing
+ * this file, which is the only version of this that stays true.
+ */
+function promotedBridges(root) {
+    const out = [];
+    const walk = (dir) => {
+        for (const e of fs.readdirSync(dir, {withFileTypes: true})) {
+            const full = path.join(dir, e.name);
+            if (e.isDirectory()) walk(full);
+            else if (e.name.startsWith("Module") && e.name.endsWith(".kt")) {
+                const text = fs.readFileSync(full, "utf8");
+                if (!text.includes("ModuleBundledMods.applyTo")) continue;
+                const store = text.match(/ModConfigStore\.(?:json|properties|toml|equalsSeparated)\(\s*"([^"]+)"/);
+                if (!store) continue;
+                out.push({name: e.name.replace(/.kt$/, ""), store: store[1], text});
+            }
+        }
+    };
+    walk(root);
+    return out;
+}
+
+const promoted = promotedBridges(path.join(path.dirname(SOURCE), "..", "..", ".."));
+
+for (const bridge of promoted) {
+    keyRe.lastIndex = 0;
+    while ((m = keyRe.exec(bridge.text))) {
+        const key = m[1].replace(/\\/g, "\\");
+        if (!byStore.has(bridge.store)) byStore.set(bridge.store, new Set());
+        byStore.get(bridge.store).add(key);
+    }
+}
 while ((m = keyRe.exec(source))) {
     const span = spans.find((s) => m.index >= s.at && m.index < s.end);
     if (!span) continue;
@@ -435,6 +479,16 @@ for (const text of sources) {
     while ((hit = idRe.exec(text))) bridgeIds.add(hit[1]);
 }
 
+/*
+ * Promoted bridges name their mod id in a top-level const rather than inline in
+ * the applyTo call, so pick those up too - otherwise promoting a mod quietly
+ * drops it from the id check, which is the half that catches `3dskinlayers` where
+ * the jar says `skinlayers3d`.
+ */
+for (const bridge of promoted) {
+    const id = bridge.text.match(/const val MOD_ID = "([^"]+)"/);
+    if (id) bridgeIds.add(id[1]);
+}
 const squash = (v) => v.replace(/[^a-z0-9]/g, "");
 let wrongIds = 0;
 let uncheckedIds = 0;
