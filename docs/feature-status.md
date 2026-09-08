@@ -508,14 +508,41 @@ session server still returns the current name only. The remaining route is
 third-party aggregators, which means sending player UUIDs to someone else —
 the exact category this fork spent a session removing. Not built.
 
-## Mod tools — 3/3
+## Mod tools — 4/4
 
 | Item | Status | Notes |
 | --- | --- | --- |
 | Profile import / export | done | `.config export|import|profiles`, plain files |
 | One-click Fabric mod install | present | launcher: install, list and delete custom mods |
 | Anti-forced-resource-pack | done | `NoServerResourcePack`, two modes |
-| **Community marketplace** | **deferred** | needs a backend |
+| **In-launcher mod browser** | **built** | Modrinth, 2026-09-08; CurseForge deliberately not, see below |
+| Community marketplace (hosting our own) | **deferred** | needs a backend |
+
+**"Browse mods" and "marketplace" are two different features, and conflating them
+cost this row its accuracy for a while.** The deferral above is about Tsunami
+*hosting* a catalogue - uploads, moderation, blob storage, all the things
+`backend-assessment.md` says need a real service. Browsing **Modrinth** hosts
+nothing, stores nothing and accepts no upload: it is a read-only client of
+someone else's public API, needs no key and no backend, and it is built. Anyone
+reading "marketplace: blocked" and concluding that in-launcher mod installation
+is blocked is reading the wrong row.
+
+**The browser is in the launcher, not the client** - "Additional mods" in the
+version panel, next to the file picker that was already there. It installs into
+`custom_mods/{branch}-{mcVersion}`, so an installed mod arrives in the existing
+list with its own toggle and its own Remove and nothing had to be built twice.
+Results are filtered to the loader and game version the current build actually
+uses, the download is verified against the digest Modrinth publishes, and a jar
+declaring a mod id another jar already declares is refused rather than left on
+disk - two jars with one id is a launch Fabric fails without saying why.
+
+**CurseForge is absent on purpose, and the reason is not technical.** Its API
+needs a key granted by application review, and an author can switch off
+third-party distribution entirely - for those projects the API returns no
+download URL at all, so any launcher's support is partial by construction
+(Prism's maintainers say the same). A key would also have to live in a public
+GPLv3 repository. The provider seam in `app::mod_browser` exists so that adding
+it later is one new arm rather than a rewrite. Nathan's call, 2026-09-08.
 
 ## Trust — 1/1
 
