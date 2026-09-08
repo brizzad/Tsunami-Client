@@ -1,7 +1,7 @@
 {
   "name": "Notifications",
   "description": "Displays client notifications.",
-  "enabled": true,
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Right",

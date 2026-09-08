@@ -1,7 +1,7 @@
 {
   "name": "TargetHud",
   "description": "Shows combat information about your current target.",
-  "enabled": true,
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Center",

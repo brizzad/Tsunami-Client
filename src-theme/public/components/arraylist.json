@@ -1,7 +1,7 @@
 {
   "name": "ArrayList",
   "description": "Shows currently enabled modules.",
-  "enabled": true,
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Right",

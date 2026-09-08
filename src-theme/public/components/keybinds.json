@@ -1,7 +1,7 @@
 {
   "name": "KeyBinds",
   "description": "Shows active module key bindings.",
-  "enabled": true,
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Left",

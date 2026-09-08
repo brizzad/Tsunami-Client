@@ -1,7 +1,7 @@
 {
   "name": "BlockCounter",
   "description": "Shows the number of blocks available for bridging.",
-  "enabled": true,
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Center",

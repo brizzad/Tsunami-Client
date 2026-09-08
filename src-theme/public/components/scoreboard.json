@@ -1,7 +1,7 @@
 {
   "name": "Scoreboard",
   "description": "Displays the current server scoreboard.",
-  "enabled": true,
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Left",

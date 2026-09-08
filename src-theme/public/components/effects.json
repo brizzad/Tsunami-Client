@@ -1,7 +1,7 @@
 {
   "name": "Effects",
   "description": "Shows your active status effects.",
-  "enabled": true,
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Right",

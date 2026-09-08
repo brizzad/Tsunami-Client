@@ -1,7 +1,7 @@
 {
   "name": "Watermark",
-  "description": "Displays LiquidBounce branding and client information.",
-  "enabled": true,
+  "description": "Displays Tsunami branding and client information.",
+  "enabled": false,
   "singleton": true,
   "alignment": {
     "horizontalAlignment": "Left",
