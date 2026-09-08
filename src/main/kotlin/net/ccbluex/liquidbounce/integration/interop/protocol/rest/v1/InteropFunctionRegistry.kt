@@ -32,6 +32,7 @@ import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.sess
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.spooferRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.themeRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.features.browserRoutes
+import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.features.packRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.features.protocolRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.features.reconnectRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.game.inputRoutes
@@ -51,6 +52,7 @@ internal fun Route.registerInteropFunctions() = route("/api/v1/client") {
     sessionRoutes()
     accountRoutes()
     browserRoutes()
+    packRoutes()
     protocolRoutes()
     reconnectRoutes()
     spooferRoutes()

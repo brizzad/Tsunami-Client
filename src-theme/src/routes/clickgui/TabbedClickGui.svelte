@@ -14,15 +14,16 @@
     import {listen} from "../../integration/ws";
     import type {ClickGuiValueChangeEvent, ScaleFactorChangeEvent} from "../../integration/events";
     import HudEditor from "./tabs/hud_editor/HudEditor.svelte";
+    import PackBrowser from "./tabs/packs/PackBrowser.svelte";
 
     /*
-     * Three views, one shell. Upstream floated a pill of tabs over the top of
+     * Four views, one shell. Upstream floated a pill of tabs over the top of
      * everything, which is a second navigation system sitting on top of the one
      * inside the window - and it put "HUD Editor" and "Settings" at the same
      * level as the entire module list. They are now entries in the ClickGUI's
      * own sidebar, and this only decides which view is mounted.
      */
-    type View = "modules" | "hud" | "settings";
+    type View = "modules" | "hud" | "settings" | "packs";
 
     let view = $state<View>("modules");
     let minecraftScaleFactor = $state(2);
@@ -86,9 +87,12 @@
         <ClickGui
                 onOpenHudEditor={() => show("hud")}
                 onOpenSettings={() => show("settings")}
+                onOpenPacks={() => show("packs")}
         />
     {:else if view === "hud"}
         <HudEditor onBack={() => show("modules")}/>
+    {:else if view === "packs"}
+        <PackBrowser onBack={() => show("modules")}/>
     {:else}
         <GlobalSettings onBack={() => show("modules")}/>
     {/if}

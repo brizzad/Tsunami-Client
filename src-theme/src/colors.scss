@@ -94,6 +94,11 @@
   --clickgui-curve-grid-color: var(--clickgui-grid-color);
   --clickgui-curve-axis-color: var(--clickgui-text-dimmed-color);
 
+  /* Pack browser. Cards sit inside the ClickGUI window, so they are lifts off
+     the same base rather than a palette of their own. */
+  --packs-card-background-color: color-mix(in srgb, var(--clickgui-text-color) 6%, transparent);
+  --packs-card-hover-background-color: color-mix(in srgb, var(--clickgui-text-color) 10%, transparent);
+
   --clickgui-hud-editor-grid-color: var(--clickgui-grid-color);
   --clickgui-hud-editor-anchor-zone-border-color: color-mix(in srgb, var(--clickgui-text-color) 15%, transparent);
   --clickgui-hud-editor-anchor-zone-background-color: color-mix(in srgb, var(--clickgui-text-color) 3%, transparent);

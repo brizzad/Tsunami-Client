@@ -12,6 +12,7 @@
 
     export let onOpenHudEditor: () => void = () => {};
     export let onOpenSettings: () => void = () => {};
+    export let onOpenPacks: () => void = () => {};
 
     type Section = { group: string; modules: Module[] };
 
@@ -181,6 +182,17 @@
 
                     <button class="nav-item" type="button" onclick={onOpenHudEditor}>
                         <span>HUD Editor</span>
+                    </button>
+
+                    <!--
+                        Sits with the other two rather than anywhere more
+                        prominent: it is a place you go, like the HUD editor, not
+                        a thing you toggle. Being in the sidebar is also what
+                        makes it findable at all - before this it existed only as
+                        a chat command.
+                    -->
+                    <button class="nav-item" type="button" onclick={onOpenPacks}>
+                        <span>Resource Packs</span>
                     </button>
 
                     <button class="nav-item" type="button" onclick={onOpenSettings}>

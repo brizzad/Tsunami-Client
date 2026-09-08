@@ -28,6 +28,72 @@ export interface Module {
     tag: string | null;
 }
 
+/*
+ * The pack browser.
+ *
+ * `compatibility` is Minecraft's own verdict on the installed file, not the
+ * catalogue's claim about which versions it targets - a pack can say "26.2" and
+ * still declare a pack_format the game will not load. Null means nothing is
+ * installed, so there is nothing to have an opinion about.
+ */
+export type PackCompatibility = "COMPATIBLE" | "TOO_OLD" | "TOO_NEW" | "UNKNOWN" | "MISSING";
+
+export interface PackVersion {
+    version: string;
+    sha256: string;
+    sizeBytes: number;
+    mcVersions: string;
+}
+
+export interface Pack {
+    slug: string;
+    title: string;
+    summary: string;
+    author: string;
+    versions: PackVersion[];
+    latest: string | null;
+    installedVersion: string | null;
+    installedFile: string | null;
+    applied: boolean;
+    compatibility: PackCompatibility | null;
+}
+
+/** A file in resourcepacks/ the catalogue no longer accounts for. */
+export interface OrphanPack {
+    file: string;
+    sizeBytes: number;
+    applied: boolean;
+    compatibility: PackCompatibility | null;
+}
+
+export interface PackAccount {
+    uuid: string;
+    username: string;
+    role: string;
+    status: string;
+}
+
+export interface PackLibrary {
+    baseUrl: string;
+    reachable: boolean;
+    error: string | null;
+    account: PackAccount | null;
+    packs: Pack[];
+    orphans: OrphanPack[];
+}
+
+export interface PackInstallResult {
+    file: string;
+    sizeBytes: number;
+    applied: boolean;
+    compatibility: PackCompatibility;
+}
+
+export interface PackApplyResult {
+    applied: boolean;
+    compatibility: PackCompatibility;
+}
+
 export interface GroupedModules {
     [category: string]: Module[]
 }

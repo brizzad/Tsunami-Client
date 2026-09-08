@@ -294,8 +294,31 @@ OpenGL with the toggle stored as on rewrote the option to `vulkan` while running
 | 3D skins | done | bundled: 3D Skin Layers `1.11.2`; see the licence note below |
 | Glint colorizer | done | bundled: Enchantment Glint Outline `3.3` (CC0); see the merge-vs-bundle note below |
 | 2D items | built | `FlatItems`, merged from beamingblue's Flat Items `1.1.1+26.2` (MIT) |
-| **Resource pack organiser** | **deferred** | a Svelte UI project in its own right; no 26.2 mod either |
+| **Resource pack organiser** | **built** | the pack browser, 2026-09-08; a view inside the ClickGUI, see below |
 | ~~Real-world clock~~ | excluded | as specified |
+
+**The resource pack browser is a fourth view inside the ClickGUI**, reached from
+`Resource Packs` in its sidebar, next to the HUD Editor and Settings. It was
+deferred on the grounds of being "a Svelte UI project in its own right" - which
+was true when the ClickGUI was a field of draggable per-category panels. It is a
+single window with a titlebar, a sidebar and a detail pane now, and the browser
+is that same shell with a different middle, so the cost was the middle.
+
+What it does beyond listing: it merges the catalogue with `resourcepacks/`, so a
+pack knows whether you have it and which version; it turns a pack **on** as well
+as installing it, through Minecraft's own `PackRepository` and `options.txt`, so
+you never have to open the vanilla screen; it shows Minecraft's own
+`PackCompatibility` verdict, which is the only thing that will tell you a pack
+declares a `pack_format` this version will not load; and it lists files in
+`resourcepacks/` the catalogue no longer accounts for, which are otherwise
+invisible here and unexplained there.
+
+It stays useful when the service is down - the catalogue half fails with a
+reason and a retry, the installed half is read from disk and still works.
+
+**There is no submit and no upload anywhere in it**, and there must not be until
+Phase 3 comes off hold. A GUI is exactly where one gets added to make a demo look
+finished.
 
 **The minimap is not a port of Xaero's, and should not become one.** The fork
 already ships a complete minimap — `MinimapHudComponent` with its own chunk

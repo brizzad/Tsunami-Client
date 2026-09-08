@@ -17,6 +17,10 @@ import type {
     Metadata,
     MinecraftKeybind,
     Module,
+    PackAccount,
+    PackApplyResult,
+    PackInstallResult,
+    PackLibrary,
     PersistentStorageItem,
     PlayerData,
     PrintableKey,
@@ -121,6 +125,62 @@ export async function setModuleEnabled(name: string, enabled: boolean) {
             enabled
         })
     });
+}
+
+/*
+ * The pack browser.
+ *
+ * Everything goes through the client rather than straight at the service: the
+ * session token lives in the client, and the digest check that makes an install
+ * safe happens there too. A fetch from this page to the service directly would
+ * skip both.
+ *
+ * The failures worth showing the player are carried in the body, not the status
+ * - `getPackLibrary` answers even when the service is unreachable, so the packs
+ * already on disk stay usable. Write calls do throw, with the client's own
+ * message, because a failed install must not look like a successful one.
+ */
+async function packRequest<T>(path: string, body: unknown): Promise<T> {
+    const response = await fetch(`${API_BASE}/client/packs${path}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+        const reason = await response.json().catch(() => null);
+        throw new Error(reason?.reason ?? `request failed (${response.status})`);
+    }
+
+    return response.status === 204 ? (undefined as T) : await response.json();
+}
+
+export async function getPackLibrary(): Promise<PackLibrary> {
+    const response = await fetch(`${API_BASE}/client/packs`);
+
+    return await response.json();
+}
+
+export async function packLogin(): Promise<PackAccount> {
+    return await packRequest<PackAccount>("/login", {});
+}
+
+export async function packLogout(): Promise<void> {
+    return await packRequest<void>("/logout", {});
+}
+
+export async function installPack(slug: string, version: string): Promise<PackInstallResult> {
+    return await packRequest<PackInstallResult>("/install", {slug, version});
+}
+
+export async function uninstallPack(file: string): Promise<void> {
+    return await packRequest<void>("/uninstall", {file});
+}
+
+export async function setPackApplied(file: string, applied: boolean): Promise<PackApplyResult> {
+    return await packRequest<PackApplyResult>("/apply", {file, applied});
 }
 
 export async function getPersistentStorageItems(): Promise<PersistentStorageItem[]> {
