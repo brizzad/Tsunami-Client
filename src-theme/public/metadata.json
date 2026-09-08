@@ -16,7 +16,8 @@
     "multiplayer",
     "altmanager",
     "customize",
-    "singleplayer"
+    "singleplayer",
+    "packs"
   ],
   "overlays": [
     "hud",

@@ -15,6 +15,7 @@
     import Disconnected from "./routes/menu/disconnected/Disconnected.svelte";
     import Browser from "./routes/browser/Browser.svelte";
     import TabbedClickGui from "./routes/clickgui/TabbedClickGui.svelte";
+import PackBrowserScreen from "./routes/packs/PackBrowserScreen.svelte";
     import {intToRgba, rgbaToHex} from "./integration/util";
     import type {ThemeColorChangeEvent} from "./integration/events";
     import Menu from "./routes/menu/common/Menu.svelte";
@@ -33,7 +34,8 @@
         "/inventory": Inventory,
         "/none": None,
         "/disconnected": Disconnected,
-        "/browser": Browser
+        "/browser": Browser,
+        "/packs": PackBrowserScreen
     };
 
     const SURFACE_TINT_MIX = 18;

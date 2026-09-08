@@ -25,7 +25,16 @@
      */
     type View = "modules" | "hud" | "settings" | "packs";
 
-    let view = $state<View>("modules");
+    /*
+     * Which view to open on. Defaults to the module list, and is only ever
+     * anything else when the client asks for it - the "packs" screen route
+     * exists so Minecraft's own resource-pack menu can open the browser
+     * directly rather than dropping the player on the module list to go
+     * looking for it.
+     */
+    let { initialView = "modules" }: { initialView?: View } = $props();
+
+    let view = $state<View>(initialView);
     let minecraftScaleFactor = $state(2);
     let clickGuiScaleFactor = $state(1);
 

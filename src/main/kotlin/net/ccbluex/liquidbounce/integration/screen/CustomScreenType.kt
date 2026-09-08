@@ -58,6 +58,15 @@ enum class CustomScreenType(
 
     HUD("hud", isInGame = true),
     CLICK_GUI("clickgui"),
+
+    /**
+     * The pack browser, opened straight onto its own view.
+     *
+     * The same ClickGUI shell with a different starting view rather than a
+     * second window - it exists as a route so Minecraft own resource-pack
+     * menu can send the player to the browser instead of to the module list.
+     */
+    PACK_BROWSER("packs"),
     ALT_MANAGER("altmanager"),
     PROXY_MANAGER("proxymanager"),
 
