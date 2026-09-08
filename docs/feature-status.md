@@ -551,16 +551,18 @@ are positioned through their own bridged settings instead — `ItemPhysic`'s
 Making one draggable would mean reimplementing its rendering as a
 `HudComponent`, which is what Tsunami's own `Minimap` already is.
 
-**Two minimaps exist and they are not the same thing.** `MinimapHudComponent` is
-Tsunami's own — draggable, default **off**, and it has no waypoints. Xaero's is a
-bundled jar — not draggable, default **on**, and it carries the waypoints and
-deathpoints the feature list promises. Removing either loses something, so both
-stay; the ClickGUI switch for Xaero's is how you pick.
+**Two minimaps exist, and the built-in one is the default on purpose.**
+`MinimapHudComponent` is Tsunami's own — draggable in the HUD editor, with its
+own chunk renderer, heightmap and texture atlas, and **wired to `ModuleWaypoints`**,
+so waypoints and deathpoints are the client's own feature and not something
+Xaero's has to supply. Xaero's Minimap is bundled but `enabled: false` in
+`profiles.rs`: the jar is not installed unless the player asks for it, precisely
+because enabling both draws two minimaps at once.
 
-**They currently disagree about who ships.** `profiles.rs` bundles Xaero's;
-the live catalogue does not. So an offline launch gets Xaero's minimap and an
-online one gets no minimap at all until the player enables Tsunami's. That is a
-catalogue-versus-fallback drift, not a client bug — see the launcher's CLAUDE.md.
+So there is no duplicate by default, and nothing is lost by leaving Xaero's off.
+An earlier revision of this section said the built-in minimap had no waypoints
+and that Xaero's carried them — that was wrong, and it was wrong in the direction
+that would have argued for shipping a second minimap nobody needs.
 
 ## Mod tools — 4/4
 
