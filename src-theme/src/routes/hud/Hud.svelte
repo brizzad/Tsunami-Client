@@ -77,11 +77,22 @@
 </script>
 
 <div class="hud" style="zoom: {zoom}%">
+    <!--
+        In the editor every component is drawn, on or off; in game only the ones
+        that are on.
+
+        Gating the editor on `enabled` too is what made the component drawer
+        necessary: switching a component off removed it from the screen, so the
+        only way back was to re-add it from a palette. Drawing it greyed instead
+        means the editor shows the HUD as it really is, the off ones included,
+        and the switch on each component is the whole interaction.
+    -->
     {#each renderedComponents as c (c.id)}
-        {#if c.settings.enabled}
+        {#if inEditor || c.settings.enabled}
             <DraggableComponent
                     {inEditor}
                     {onDragStateChange}
+                    enabled={c.settings.enabled !== false}
                     componentId={c.id}
                     componentName={c.name}
                     alignment={c.settings.alignment}

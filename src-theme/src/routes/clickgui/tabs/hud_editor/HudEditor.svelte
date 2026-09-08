@@ -9,7 +9,6 @@
         type HudEditorDragState,
         VERTICAL_ANCHOR_ZONES
     } from "./constants";
-    import ComponentDrawer from "./drawer/ComponentDrawer.svelte";
     import {darken} from "../../clickgui_store";
     import {listen} from "../../../../integration/ws";
     import type {ScaleFactorChangeEvent} from "../../../../integration/events";
@@ -79,7 +78,21 @@
         Modules
     </button>
 
-    <ComponentDrawer/>
+    <!--
+
+        The component drawer is gone. The set of HUD components is fixed - 21
+
+        from the theme and 6 native - so a palette that "adds" them was inventing
+
+        a second copy of something that already existed, and the editor hid the
+
+        ones that were switched off. Every component is on screen below, greyed
+
+        when off, with a switch and a drag handle. Nothing to add, nothing to
+
+        remove.
+
+    -->
     <Hud
             inEditor
             onDragStateChange={handleDragStateChange}

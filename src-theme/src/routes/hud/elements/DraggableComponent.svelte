@@ -20,6 +20,8 @@
     export let componentId: string;
     export let componentName: string;
     export let inEditor: boolean;
+    /** Off components are still drawn in the editor, greyed, so they can be found and switched on. */
+    export let enabled = true;
     export let onDragStateChange: ((state: HudEditorDragState) => void) | undefined = undefined;
     export let magneticallyReferenced = false;
     export let width: number | undefined = undefined;
@@ -518,6 +520,7 @@
             class="contained-element"
             style={sizeStyleString}
             class:editor-mode={inEditor}
+            class:component-off={inEditor && !enabled}
             class:magnetically-referenced={inEditor && magneticallyReferenced}
             on:mousedown={onMouseDown}
     >
@@ -539,6 +542,18 @@
 </div>
 
 <style>
+    /*
+     * A component that is switched off, shown in the editor only.
+     *
+     * Greyed rather than hidden: the point of the editor is to show the HUD as
+     * it really is, and something you cannot see is something you cannot decide
+     * about. Still draggable, so it can be positioned before it is switched on.
+     */
+    .component-off {
+        opacity: 0.35;
+        filter: grayscale(1);
+    }
+
     .contained-element {
         min-width: 50px;
         min-height: 50px;

@@ -89,17 +89,19 @@
 >
     <div class="settings" style="transform: translateX({marginLeft}px)">
         {#if configurable !== undefined}
-            <TogglableSetting path="hud.components.{name}.{id}" bind:setting={configurable} on:change={handleSettingChange}>
-                <div class="remove-component" slot="control" let:disable let:label>
-                    <button
-                            title="Remove component"
-                            on:click={disable}
-                    >
-                        <img src="img/clickgui/icon-cross.svg" alt="">
-                    </button>
-                    <span>{label}</span>
-                </div>
-            </TogglableSetting>
+            <!--
+                No slot override: TogglableSetting's own default control is a switch
+                bound to `enabled`, which is what this panel wanted all along. It
+                used to override that with a cross labelled "Remove component" - the
+                same write dressed up as a deletion. And once a component was
+                "removed" it vanished from the editor, so the only way back was the
+                component drawer. A switch says what it does and leaves it in place.
+            -->
+            <TogglableSetting
+                    path="hud.components.{name}.{id}"
+                    bind:setting={configurable}
+                    on:change={handleSettingChange}
+            />
         {/if}
     </div>
 </div>
@@ -130,35 +132,6 @@
         border-radius: 2px;
       }
 
-      .remove-component {
-        display: flex;
-
-        button {
-          all: unset;
-          align-items: center;
-          min-width: 0;
-          cursor: pointer;
-
-          img {
-            display: block;
-            width: 10px;
-            height: 10px;
-            flex: 0 0 10px;
-          }
-
-        }
-
-        span {
-          margin-left: 7px;
-          overflow: hidden;
-          color: var(--clickgui-text-color);
-          font-size: 12px;
-          font-weight: 500;
-          line-height: 12px;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-      }
     }
 
     &::before,

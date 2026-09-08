@@ -161,6 +161,54 @@ JavaScript sends 0.7999999999999999 and reads back 0.8. That is the language,
 not the client - compare with a tolerance or use values that are exact in
 binary.
 
+## Seeing the ClickGUI in a browser, against a running client
+
+**Driving the REST API is not the same check as looking at the UI, and
+conflating the two shipped a real bug.** An audit on 2026-09-08 confirmed over
+the API that every bundled mod had an `Enabled` setting, and reported the rule
+satisfied. It was not: nested groups rendered *collapsed* by default and the
+only way to open one is a right-click on its header, so in practice nobody
+could reach them. The data was there and the feature was unusable.
+
+The ClickGUI is a browser you cannot script a click inside while it is running
+in Minecraft - but it is an ordinary Svelte app, so serve it yourself and point
+it at a live client:
+
+```sh
+# 1. the client, with a pinned port and code
+JAVA_HOME="$JDK25" LB_INTEROP_PORT=8099 LB_INTEROP_AUTH_CODE=devcode01 \
+  ./gradlew runClient &
+
+# 2. be handed the auth cookie once, from the client's own origin
+#    (visit this in the browser, not curl - the cookie is HttpOnly)
+#    http://localhost:8099/?lb_code=devcode01
+
+# 3. the theme, proxied so it is same-origin with the API
+cd src-theme && npx vite --config vite.liveclient.config.ts --port 5174
+
+# 4. open  http://localhost:5174/#/clickgui?static
+```
+
+Three things that each cost time:
+
+* **`#port=8099` does not work from a dev server.** The theme supports it, but
+  the interop server sends no CORS headers, so every fetch fails with
+  `TypeError: Failed to fetch`. `vite.liveclient.config.ts` proxies `/api` and
+  `/ws` instead, which is same-origin and also carries the cookie.
+* **`?static` is required.** Without it the theme follows the client's active
+  screen and immediately redirects to `#/none`, because the game is in-world
+  rather than showing the ClickGUI. `static` skips that router.
+* **Cookies ignore the port**, which is the only reason step 2 works: the
+  cookie is set for `localhost` by `:8099` and sent by `:5174` too.
+
+The payoff is a real UI with real data, in a browser where the DOM can be
+inspected and clicked. Both fixes on 2026-09-08 were confirmed this way -
+`Enabled` visible as the first row under Skin Layers, Jade, ItemPhysic and
+Xaero's, and a HUD editor switch flipping a component's `enabled` server-side.
+
+**Note the dev client's `run/` carries persisted config**, so it never shows
+fresh-install defaults. A change to a default has to be reasoned about, or
+tested against a clean profile.
 ## Making a HUD element draggable
 
 The HUD editor moves anything that is a `HudComponent`, and nothing that is not.
