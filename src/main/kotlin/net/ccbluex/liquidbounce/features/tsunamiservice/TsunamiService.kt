@@ -55,15 +55,30 @@ object TsunamiService {
     private val gson = Gson()
 
     /**
-     * Where the service lives. Local by default because nothing is deployed yet;
-     * override with `-Dtsunami.service=https://...` when one is.
+     * Where the service lives when nothing overrides it.
+     *
+     * **This is the one line to change when the service is deployed.** It is
+     * still localhost because no host exists yet - a pack browser pointed at a
+     * domain that does not answer is worse than one that is honestly local, and
+     * the failure it produces ("service unavailable") says nothing about which
+     * of the two is wrong.
+     *
+     * It must be `https` once it is a real host. The token is a bearer
+     * credential and travels on every request.
+     */
+    private const val DEFAULT_SERVICE = "http://127.0.0.1:8080"
+
+    /**
+     * Where the service lives. [DEFAULT_SERVICE] unless overridden with
+     * `-Dtsunami.service=https://...`, which is how a dev build talks to a local
+     * service while the published jar talks to the deployed one.
      *
      * Unlike the *session* host this is meant to be configurable - it addresses
      * our own service, and pointing it elsewhere gains an attacker nothing they
      * could not get by running their own client.
      */
     val baseUrl: String
-        get() = System.getProperty("tsunami.service") ?: "http://127.0.0.1:8080"
+        get() = System.getProperty("tsunami.service") ?: DEFAULT_SERVICE
 
     /** Session token, held in memory only. Not persisted yet - see the report. */
     var token: String? = null
