@@ -20,7 +20,6 @@ package net.ccbluex.liquidbounce.injection.mixins.minecraft.network;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.ccbluex.liquidbounce.features.misc.HideAppearance;
-import net.ccbluex.liquidbounce.features.spoofer.SpooferClient;
 import net.ccbluex.liquidbounce.utils.text.PlainText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
@@ -33,10 +32,16 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ClientHandshakePacketListenerImpl.class)
 public abstract class MixinClientHandshakePacketListenerImplMixin {
 
-    @ModifyExpressionValue(method = "handleLoginFinished", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/ClientBrandRetriever;getClientModName()Ljava/lang/String;", remap = false))
-    private String getClientModName(String original) {
-        return SpooferClient.INSTANCE.clientBrand(original);
-    }
+    /*
+     * The client brand goes to the server unmodified, on purpose.
+     *
+     * This used to answer "lunarclient:v2.21.33-2612" or "CB" for a client that
+     * is neither. Tsunami is a legitimate client and says so - ServerIntegration
+     * exists precisely to answer a partnered server asking what client this is,
+     * and a brand spoofer contradicts that feature outright.
+     *
+     * Removed 2026-09-08 with the multiplayer menu's spoofer widget.
+     */
 
     /**
      * For some reason a lot of people do not know the Minecraft basics.

@@ -97,17 +97,28 @@ class ApiConfig(
         const val API_BRANCH = "nextgen"
 
         /**
-         * Player head renders.
+         * Player heads, drawn from the skin the game already has.
          *
-         * This is a data flow, not just a dead link: upstream sent the player
-         * UUID or username to CCBlueX every time a head was drawn. The same
-         * leak was fixed in the launcher by rendering the head locally from
-         * Mojang's own profile data, and this should follow. Until then it
-         * points nowhere and heads fall back to the default skin.
+         * Upstream sent the player UUID or username to CCBlueX every time a head
+         * was drawn. That was cut on 2026-09-01 by pointing this at a `.invalid`
+         * host, with a note that rendering locally "should follow" - and it never
+         * did, so **every avatar in the client was a dead link for a week**: the
+         * circle beside the account name showed nothing, or whatever the embedded
+         * browser makes of a failed `<object>`.
+         *
+         * It is the client's own interop server now. `/resource/skin` answers with
+         * the skin sheet from Minecraft's [net.minecraft.client.resources.SkinManager]
+         * and the theme crops the head out with CSS, so nothing leaves this machine
+         * except the Mojang lookup the game would make anyway.
+         *
+         * **Root-relative on purpose.** The pages that use it are served by that
+         * same interop server, so this resolves to the right port without anything
+         * having to know what the port is - and it carries the auth cookie the page
+         * was given, which an absolute URL to another origin would not.
          */
-        private const val AVATAR_BASE_URL = "https://avatar.tsunami.invalid/avatar"
-        const val AVATAR_UUID_URL = "$AVATAR_BASE_URL/%s/100"
-        const val AVATAR_USERNAME_URL = "$AVATAR_BASE_URL/%s"
+        private const val AVATAR_BASE_URL = "/api/v1/client/resource/skin"
+        const val AVATAR_UUID_URL = "$AVATAR_BASE_URL?uuid=%s&name=%s"
+        const val AVATAR_USERNAME_URL = "$AVATAR_BASE_URL?name=%s"
 
         /**
          * Defines the API environment for LiquidBounce.

@@ -132,6 +132,7 @@
         {#each renderedAccounts as account}
             <MenuListItem
                     image={account.avatar}
+                    head={true}
                     title={account.username}
                     favorite={account.favorite}
                     on:dblclick={() => loginToAccount(account.id)}>

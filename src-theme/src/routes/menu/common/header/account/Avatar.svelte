@@ -1,19 +1,18 @@
 <script lang="ts">
-    import RippleLoader from "../../RippleLoader.svelte";
+    /*
+     * One row's head in the account quick-switcher.
+     *
+     * A thin wrapper over PlayerHead so both places that draw a head draw it the
+     * same way. It used to be a plain <img> of the avatar URL, which showed the
+     * whole skin sheet squashed into a circle once the URL started resolving.
+     */
+    import PlayerHead from "./PlayerHead.svelte";
 
     export let url: string;
-
-    let previewImageLoaded = false;
 </script>
 
 <div class="avatar-wrapper">
-    {#if !previewImageLoaded}
-        <div class="loader">
-            <RippleLoader />
-        </div>
-    {/if}
-
-    <img class="avatar" on:load={() => previewImageLoaded = true} src={url} alt="avatar">
+    <PlayerHead {url} size={50}/>
 </div>
 
 <style lang="scss">
@@ -22,18 +21,5 @@
     height: 50px;
     width: 50px;
     position: relative;
-  }
-
-  .avatar {
-    height: 100%;
-    width: 100%;
-    border-radius: 50%;
-  }
-
-  .loader {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
   }
 </style>

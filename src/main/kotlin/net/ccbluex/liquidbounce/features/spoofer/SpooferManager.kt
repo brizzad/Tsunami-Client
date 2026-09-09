@@ -24,10 +24,15 @@ import net.ccbluex.liquidbounce.utils.client.exploitpreventer.ExpCompatibility
 /**
  * Spoofer Manager
  *
- * Includes all spoofer features shown in the Multiplayer GUI.
- * Spoofers will usually allow fixes or spoof data sent to the server
- * to e.g., trick the server into thinking you are connecting from
- * another client brand.
+ * What is left here after the client-brand spoofer was removed on 2026-09-08.
+ *
+ * **None of this is shown in the Multiplayer menu any more.** The widget that
+ * used to render this whole tree went with the "Auto Config" switch beside it -
+ * both read as a cheat client, which is what this fork is not.
+ *
+ * [SpooferFingerprint] is the one that earns its place: it gives each UUID its
+ * own resource-pack cache directory, so a server cannot fingerprint you across
+ * accounts. It is on by default and wants no UI.
  */
 object SpooferManager : Config("Spoofer") {
 
@@ -38,7 +43,6 @@ object SpooferManager : Config("Spoofer") {
     }.getOrDefault(false)
 
     init {
-        tree(SpooferClient)
         tree(SpooferResourcePack)
         tree(SpooferBungeeCord)
         tree(SpooferFingerprint)

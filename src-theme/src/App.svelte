@@ -15,6 +15,7 @@
     import Disconnected from "./routes/menu/disconnected/Disconnected.svelte";
     import Browser from "./routes/browser/Browser.svelte";
     import TabbedClickGui from "./routes/clickgui/TabbedClickGui.svelte";
+    import Social from "./routes/menu/social/Social.svelte";
 import PackBrowserScreen from "./routes/packs/PackBrowserScreen.svelte";
     import {intToRgba, rgbaToHex} from "./integration/util";
     import type {ThemeColorChangeEvent} from "./integration/events";
@@ -26,6 +27,7 @@ import PackBrowserScreen from "./routes/packs/PackBrowserScreen.svelte";
         "/multiplayer": Multiplayer,
         "/altmanager": AltManager,
         "/singleplayer": Singleplayer,
+        "/social": Social,
     };
 
     const routes = {

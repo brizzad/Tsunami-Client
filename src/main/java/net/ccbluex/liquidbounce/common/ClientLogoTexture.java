@@ -44,8 +44,21 @@ import java.util.Objects;
 public final class ClientLogoTexture extends ReloadableTexture {
 
     public static final Identifier CLIENT_LOGO = LiquidBounce.identifier("logo");
-    public static final int WIDTH = 1920;
-    public static final int HEIGHT = 721;
+
+    /**
+     * The texture's real size, and it has to stay the texture's real size.
+     *
+     * <p>{@code MixinLoadingOverlay} scales the whole texture to a fraction of the
+     * screen, so any transparent margin baked into the file comes straight off
+     * the size of the mark. This was a 1920x721 canvas holding a 551x419 wave -
+     * 6.8% of the pixels were opaque - so the logo drew at roughly a third of the
+     * space it had asked for, and drew it from a heavily downscaled mip.
+     *
+     * <p>The file is cropped to the artwork now (2026-09-08). It is the same trap
+     * the launcher's icon hit; the launcher's CLAUDE.md has that story.
+     */
+    public static final int WIDTH = 551;
+    public static final int HEIGHT = 419;
 
     public ClientLogoTexture() {
         super(CLIENT_LOGO);

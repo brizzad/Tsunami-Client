@@ -22,6 +22,7 @@ import type {
     PackInstallResult,
     PackLibrary,
     PersistentStorageItem,
+    Social,
     Profile,
     ProfileLibrary,
     PlayerData,
@@ -209,6 +210,46 @@ async function profileRequest<T>(path: string, body: unknown): Promise<T> {
     }
 
     return response.status === 204 ? (undefined as T) : await response.json();
+}
+
+/*
+ * The Social screen. Reads answer whatever the local friends list holds; writes
+ * throw with the client's own message, because "already a friend" and "not a
+ * friend" are the two things a user can actually hit.
+ */
+async function socialRequest<T>(path: string, body: unknown): Promise<T> {
+    const response = await fetch(`${API_BASE}/client/social${path}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+        const reason = await response.json().catch(() => null);
+        throw new Error(reason?.reason ?? `request failed (${response.status})`);
+    }
+
+    return response.status === 204 ? (undefined as T) : await response.json();
+}
+
+export async function getSocial(): Promise<Social> {
+    const response = await fetch(`${API_BASE}/client/social`);
+
+    return await response.json();
+}
+
+export async function addFriend(name: string, alias: string): Promise<void> {
+    return await socialRequest<void>("/add", {name, alias});
+}
+
+export async function setFriendAlias(name: string, alias: string): Promise<void> {
+    return await socialRequest<void>("/alias", {name, alias});
+}
+
+export async function removeFriend(name: string): Promise<void> {
+    return await socialRequest<void>("/remove", {name});
 }
 
 export async function getProfileLibrary(): Promise<ProfileLibrary> {

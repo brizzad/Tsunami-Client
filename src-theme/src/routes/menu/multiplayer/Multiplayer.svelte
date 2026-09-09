@@ -13,19 +13,15 @@
         connectToServer,
         getClientInfo,
         getLanServers,
-        getModule,
         getProtocols,
         getSelectedProtocol,
         getServers,
-        getSpooferSettings,
         openScreen,
         orderServers,
         removeServer as removeServerRest,
-        setModuleEnabled,
-        setSelectedProtocol,
-        setSpooferSettings
+        setSelectedProtocol
     } from "../../../integration/rest";
-    import type {ClientInfo, ConfigurableSetting, Protocol, Server} from "../../../integration/types";
+    import type {ClientInfo, Protocol, Server} from "../../../integration/types";
     import {listen} from "../../../integration/ws";
     import TextComponent from "../common/TextComponent.svelte";
     import MenuListItemTag from "../common/menulist/MenuListItemTag.svelte";
@@ -37,7 +33,6 @@
     import type {ServerPingedEvent} from "../../../integration/events";
     import ButtonSetting from "../common/setting/ButtonSetting.svelte";
     import Divider from "../common/optionbar/Divider.svelte";
-    import WrappedSetting from "../common/setting/WrappedSetting.svelte";
     import SwitchSetting from "../common/setting/SwitchSetting.svelte";
 
     let onlineOnly = false;
@@ -60,8 +55,6 @@
     }
 
     let clientInfo: ClientInfo | null = null;
-    let autoConfig = false;
-    let spooferConfigurable: ConfigurableSetting | null = null;
     let servers: Server[] = [];
     let lanServers: Server[] = [];
     let renderedServers: Server[] = [];
@@ -83,8 +76,6 @@
 
     onMount(async () => {
         clientInfo = await getClientInfo();
-        spooferConfigurable = await getSpooferSettings();
-        autoConfig = (await getModule("AutoConfig")).enabled;
         await refreshServers();
         await refreshLanServers();
         renderedServers = [...servers, ...lanServers];
@@ -170,18 +161,6 @@
         editServerModalVisible = true;
     }
 
-    async function updateSpooferSettings() {
-        if (!spooferConfigurable) {
-            return;
-        }
-
-        await setSpooferSettings(spooferConfigurable);
-        spooferConfigurable = await getSpooferSettings();
-    }
-
-    async function updateAutoConfigState() {
-        await setModuleEnabled("AutoConfig", autoConfig);
-    }
 </script>
 
 <AddServerModal bind:visible={addServerModalVisible} on:serverAdd={refreshServers}/>
@@ -199,10 +178,13 @@
 
     <SwitchSetting title="Online only" bind:value={onlineOnly}/>
     <Divider/>
-    <SwitchSetting title="Auto Config" bind:value={autoConfig} on:change={updateAutoConfigState}/>
-    {#if spooferConfigurable}
-        <WrappedSetting bind:value={spooferConfigurable} on:change={updateSpooferSettings} path="multiplayer.spoofer"/>
-    {/if}
+    <!--
+        "Auto Config" and the client spoofer used to sit here. Both were plain
+        tells that this was a cheat client: one pulled a settings preset per
+        server, the other told the server you were Lunar or CheatBreaker.
+        Removed 2026-09-08 - the brand-lying half is gone from the client too,
+        not just from this menu.
+    -->
     {#if clientInfo && clientInfo.viaFabricPlus}
         <SingleSelect title="Version" value={selectedProtocol.name} options={protocols.map(p => p.name)}
                       on:change={changeProtocolVersion}/>

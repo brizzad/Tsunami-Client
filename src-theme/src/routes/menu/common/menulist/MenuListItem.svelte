@@ -1,8 +1,18 @@
 <script lang="ts">
     import {createEventDispatcher} from "svelte";
     import RippleLoader from "../RippleLoader.svelte";
+    import PlayerHead from "../header/account/PlayerHead.svelte";
 
     export let image: string;
+
+    /*
+     * Whether `image` is a player skin sheet rather than a picture.
+     *
+     * Opt-in because this list draws server icons and world thumbnails too, and
+     * those are ordinary images. A skin sheet shown as one is the whole 64x64
+     * unwrapped texture squashed into a circle.
+     */
+    export let head = false;
     export let imageText: string | null = null;
     export let imageTextBackgroundColor: string | null = null;
     export let title: string;
@@ -17,12 +27,16 @@
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="menu-list-item" on:dblclick={() => dispatch("dblclick")}>
     <div class="image">
-        {#if !previewImageLoaded}
+        {#if !previewImageLoaded && !head}
             <div class="loader">
                 <RippleLoader />
             </div>
         {/if}
-        <img class="preview" on:load={() => previewImageLoaded = true} src={image} alt="preview">
+        {#if head}
+            <PlayerHead url={image} size={68}/>
+        {:else}
+            <img class="preview" on:load={() => previewImageLoaded = true} src={image} alt="preview">
+        {/if}
         <span class="text" class:visible={imageText !== null && imageTextBackgroundColor !== null}
               style="background-color: {imageTextBackgroundColor};">{imageText}</span>
         {#if favorite}

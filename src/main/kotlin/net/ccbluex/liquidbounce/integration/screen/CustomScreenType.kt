@@ -68,6 +68,15 @@ enum class CustomScreenType(
      */
     PACK_BROWSER("packs"),
     ALT_MANAGER("altmanager"),
+
+    /**
+     * Friends, and who else is running Tsunami.
+     *
+     * Reachable from the title screen's Tsunami menu. It is a full screen rather
+     * than an overlay because it replaces nothing in vanilla - there is no
+     * Minecraft friends screen to sit on top of.
+     */
+    SOCIAL("social"),
     PROXY_MANAGER("proxymanager"),
 
     TITLE(

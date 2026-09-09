@@ -23,13 +23,24 @@ import net.ccbluex.liquidbounce.api.core.ApiConfig.Companion.AVATAR_UUID_URL
 import net.ccbluex.liquidbounce.api.core.ApiConfig.Companion.config
 import okhttp3.Headers
 import okhttp3.RequestBody
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.util.UUID
 
+/**
+ * Where the theme should fetch this player's head from.
+ *
+ * The name rides along with the UUID because Mojang's profile lookup wants one,
+ * and a UUID with no name resolves more slowly. Both are URL-encoded: a name is
+ * user-controlled text going into a query string.
+ */
 fun formatAvatarUrl(uuid: UUID?, username: String): String {
+    val name = URLEncoder.encode(username, StandardCharsets.UTF_8)
+
     return if (uuid != null) {
-        AVATAR_UUID_URL.format(uuid)
+        AVATAR_UUID_URL.format(uuid, name)
     } else {
-        AVATAR_USERNAME_URL.format(username)
+        AVATAR_USERNAME_URL.format(name)
     }
 }
 

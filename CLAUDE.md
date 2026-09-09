@@ -711,6 +711,51 @@ config file *and* its in-memory config, with no restart. Driven on
 2026-09-08: Shield Statuses off, saved, on, loaded, and
 `run/config/shieldstatus.json`'s "Mod Enabled" followed every step.
 
+## The menus: screens, avatars and the splash
+
+Six menu bugs were found and fixed on 2026-09-08. Four of them share a shape
+worth carrying forward: **the thing was wired but had never been run in the
+place it was failing**.
+
+* **A screen with no custom page must hide the browser, not just ask it to
+  navigate.** `ScreenManager.closeScreen()` fires an event and the Svelte
+  router answers in its own time; until it does, the browser texture still
+  holds the last page and is still drawn. `Create World` is the screen that
+  shows it, because it is in neither the theme's `screens` nor its `overlays`.
+  `visible = false` on close, `true` on open **before** the early return.
+* **`/resource/skin` is the avatar endpoint, and the menus are the hard case.**
+  Three things had to be true at once and none of them was: do not read
+  `world.players()` (throws with no level), do the `getTexture` call on the
+  render thread (it *uploads*, which is GL, and in game it was always a cache
+  hit so this never surfaced), and fetch the profile before asking
+  `SkinManager` (it reads the texture property already on the `GameProfile` -
+  it does not go looking, so a bare UUID silently yields a default skin).
+  `fetchProfile(uuid, false)` for a UUID, `profileResolver().fetchByName(name)`
+  for a name.
+* **Draw a head with `PlayerHead.svelte`, never an `<object>`.** The endpoint
+  returns the whole 64x64 sheet and the face is cropped with CSS - scale by 8,
+  offset by one cell, `image-rendering: pixelated`. An `<object>` whose
+  resource fails renders whatever the browser feels like, which is exactly
+  what "sometimes nothing, sometimes a mess" was.
+* **A texture with transparent margin renders small.** `logo_banner.png` was
+  1920x721 holding a 551x419 wave, and `MixinLoadingOverlay` scales the whole
+  texture - so 93% of the size budget went to nothing. Crop art to its opaque
+  bounds and keep `ClientLogoTexture.WIDTH/HEIGHT` equal to the file.
+
+**Renaming a config key is how a changed default reaches existing installs.**
+A default only applies to a value that is not already saved, so flipping
+`shaderEnabled` to true would have reached nobody - every `theme.json` held
+`"Shader": false`. The key is `AnimatedBackground` now;
+`deserializeValueGroup` skips the stored name it no longer knows and the new
+default applies. **Do not add the old name as an alias** - that re-adopts the
+value the rename existed to drop.
+
+**There is a Social screen** (`CustomScreenType.SOCIAL`, `socialRoutes`,
+`routes/menu/social/`). It is the friends list and nothing more: local, no
+presence, no requests, no server that knows about it. The emblem count is the
+only thing from the service and it is reported as *not loaded* rather than
+zero when there is nothing to ask. Do not add a route that publishes the list.
+
 ## Version switching, and why merging is the safe path
 
 Mid-launch version switching is the flagship feature and the brief says not to

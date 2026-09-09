@@ -29,6 +29,7 @@ import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.loca
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.moduleRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.screenRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.sessionRoutes
+import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.socialRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.spooferRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.themeRoutes
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.features.browserRoutes
@@ -52,6 +53,7 @@ internal fun Route.registerInteropFunctions() = route("/api/v1/client") {
     componentRoutes()
     sessionRoutes()
     accountRoutes()
+    socialRoutes()
     browserRoutes()
     packRoutes()
     profileRoutes()

@@ -15,6 +15,7 @@
     import {fade, slide, fly} from "svelte/transition";
     import type {Account} from "../../../../../integration/types";
     import Avatar from "./Avatar.svelte";
+    import PlayerHead from "./PlayerHead.svelte";
     import {notification} from "../notification_store";
     import RippleLoader from "../../RippleLoader.svelte";
     import {isLoggingIn} from "../../../altmanager/altmanager_store";
@@ -113,10 +114,8 @@
                 <RippleLoader size={68} />
             </div>
         {:else}
-            <div class="avatar-wrapper">
-                <object data={avatar} type="image/png" class="avatar" aria-label="avatar" in:fade={{ duration: 200, delay: 200 }}>
-                    <img src="img/steve.png" alt=avatar class="avatar">
-                </object>
+            <div class="avatar-wrapper" in:fade={{ duration: 200, delay: 200 }}>
+                <PlayerHead url={avatar} size={68}/>
 
                 {#if isAnniversary() && inTitle}
                     <img transition:fly={{duration: 500, y: -10}} class="party-hat" src="img/anniversary/party-hat.svg" alt="party-hat">
@@ -204,12 +203,6 @@
     .avatar-wrapper {
       grid-area: a;
       position: relative;
-
-      .avatar {
-        height: 68px;
-        width: 68px;
-        border-radius: 50%;
-      }
 
       .party-hat {
         position: absolute;

@@ -67,9 +67,18 @@
                 <MainButton title="Tsunami" icon="tsunami" on:click={toggleButtons} index={2}/>
                 <MainButton title="Options" icon="options" on:click={() => openScreen("options")} index={3}/>
             {:else if clientButtonsShown}
+                <!--
+                    The Tsunami menu, which held only the ClickGUI and a way back
+                    out. Everything the client owns that is a *place* rather than
+                    a toggle belongs here - none of it was reachable from the
+                    title screen before, and the pack browser in particular could
+                    only be found from inside the ClickGUI's sidebar.
+                -->
                 <MainButton title="Click GUI" icon="clickgui" on:click={() => openScreen("clickgui")} index={0}/>
-                <!-- <MainButton title="Scripts" icon="scripts" index={2}/> -->
-                <MainButton title="Back" icon="back-large" on:click={toggleButtons} index={1}/>
+                <MainButton title="Social" icon="social" on:click={() => openScreen("social")} index={1}/>
+                <MainButton title="Resource Packs" icon="packs" on:click={() => openScreen("packs")} index={2}/>
+                <MainButton title="Accounts" icon="user" on:click={() => openScreen("altmanager")} index={3}/>
+                <MainButton title="Back" icon="back-large" on:click={toggleButtons} index={4}/>
             {/if}
         </div>
 
@@ -98,7 +107,7 @@
         display: grid;
         grid-template-areas:
             "a ."
-            "b c";
+            "b .";
         grid-template-rows: 1fr max-content;
         grid-template-columns: 1fr max-content;
     }
@@ -112,9 +121,5 @@
 
     .additional-buttons {
         grid-area: b;
-    }
-
-    .social-buttons {
-        grid-area: c;
     }
 </style>

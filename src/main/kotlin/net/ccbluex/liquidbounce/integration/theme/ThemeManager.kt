@@ -89,7 +89,25 @@ object ThemeManager : Config("theme") {
 
     private val takesInputHandler = InputAcceptor { mc.gui.screen() != null && mc.gui.screen() !is ChatScreen }
 
-    var shaderEnabled by boolean("Shader", false)
+    /**
+     * Whether the menu background is the animated one.
+     *
+     * **On by default, and the key is deliberately not "Shader" any more.**
+     * The still mountain image was the default and the animation was one click
+     * away, which is backwards - the animation is the background this client is
+     * meant to have, and almost nobody finds a button in the corner.
+     *
+     * Renaming the key is what makes that reach anyone: the old name is stored
+     * as `false` in every existing `theme.json`, and a default only applies to
+     * a value that is not already saved. `deserializeValueGroup` skips a stored
+     * name it does not recognise, so "Shader" is ignored and this takes its
+     * default. **Do not add "Shader" as an alias** - that would adopt the old
+     * false again and undo exactly this.
+     *
+     * It still degrades safely: [drawBackground] catches a shader that will not
+     * draw, logs it, and falls back to the image.
+     */
+    var shaderEnabled by boolean("AnimatedBackground", true)
         .onChange { enabled ->
             if (enabled) {
                 renderScope.launch {

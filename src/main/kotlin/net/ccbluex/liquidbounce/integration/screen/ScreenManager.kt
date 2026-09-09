@@ -157,6 +157,13 @@ object ScreenManager : EventListener {
             return
         }
 
+        /*
+         * Before the early return, not after: a screen can be re-opened while
+         * the browser is hidden, and leaving it hidden there is a menu that
+         * never draws.
+         */
+        mainBrowser?.visible = true
+
         // Check if the virtual screen is already open
         if (screen?.type == type) {
             return
@@ -177,7 +184,26 @@ object ScreenManager : EventListener {
         )
     }
 
+    /**
+     * Stops showing the custom page over whatever Minecraft is drawing.
+     *
+     * **Hiding the browser here is the whole fix for a screen that has no
+     * custom page at all.** The event below only *asks* the page to navigate to
+     * a blank route, and that is a round trip through the websocket and a Svelte
+     * router - until it lands, the browser texture still holds the page for the
+     * screen you just left, and it is still being drawn.
+     *
+     * Create World is where that shows: it is in neither the theme's `screens`
+     * nor its `overlays`, so it takes this path, and the singleplayer menu was
+     * left hanging semi-transparent over Minecraft's own dialog. Whether you saw
+     * it came down to whether the browser navigated before the next frame, which
+     * is why it looked intermittent.
+     *
+     * Setting `visible` is immediate and local, so there is no window to lose.
+     */
     fun closeScreen() {
+        mainBrowser?.visible = false
+
         val virtualScreen = screen ?: return
 
         screen = null

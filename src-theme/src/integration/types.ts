@@ -65,6 +65,25 @@ export interface Pack {
  * Those are listed rather than hidden - a profile a friend sent that turns
  * out to be broken has to be visible to be explicable.
  */
+/*
+ * The Social screen.
+ *
+ * `emblemLoaded` separates "nobody has the emblem" from "there is no service to
+ * ask", which look the same on screen and mean opposite things.
+ */
+export interface Friend {
+    name: string;
+    alias: string | null;
+    /** The skin sheet endpoint; crop the head out of it with PlayerHead. */
+    avatar: string;
+}
+
+export interface Social {
+    friends: Friend[];
+    emblemLoaded: boolean;
+    emblemCount: number;
+}
+
 export interface Profile {
     name: string;
     /*

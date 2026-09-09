@@ -489,7 +489,7 @@ same `DoRender` set as every other AntiBlind switch.
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Friends list | present | `FriendManager` + `.friend` |
+| Friends list | done | `FriendManager` + `.friend`, and a **Social** screen off the title menu (2026-09-08) |
 | Skin manager | present | `SkinChanger` |
 | Cosmetics | present | `Wings`, `Hats`, rendered locally — no infrastructure to depend on |
 | Server address / player count / ping | done | `{session.server.*}`, `{session.ping}` |
@@ -693,6 +693,94 @@ Tsunami profile, an auto config (`"name": "autoconfig"`) and a bare module tree
 type discriminator in the auto-config format this also reads, where it has to be
 `"autoconfig"` or `"modules"` — a profile called "modules" would otherwise read
 back as a bare module tree, and any other name as a corrupt one.
+
+## Menus — six fixes, 2026-09-08
+
+Reported by Nathan after playing, all found and driven in a running client.
+
+### The Create World screen had the previous menu hanging over it
+
+`create_world` is in neither the theme's `screens` nor its `overlays`, so
+`ScreenManager` takes the `closeScreen()` path. That fired an event asking the
+page to navigate somewhere blank and **did not hide the browser** — so until that
+round trip through the websocket and the Svelte router landed, the browser
+texture still held the singleplayer menu and was still being drawn over
+Minecraft's own dialog. Whether you saw it depended on whether the navigation
+beat the next frame, which is why it looked intermittent.
+
+`closeScreen()` now sets `mainBrowser.visible = false` first, which is immediate
+and local. `openScreen()` sets it back — **before** its "already open" early
+return, or re-opening a screen leaves a menu that never draws.
+
+Screenshots of both screens confirm it: singleplayer draws the full custom menu,
+create_world draws clean vanilla with nothing over it.
+
+### The multiplayer bar advertised a cheat client
+
+"Auto Config" and the client spoofer are gone from the option bar, and
+`SpooferClient` is gone from the client — it answered
+`lunarclient:v2.21.33-2612` or `CB` as the client brand, which contradicts
+`ServerIntegration`, the feature whose whole job is answering a partnered server
+honestly about what client this is.
+
+`SpooferFingerprint` stays (per-UUID resource-pack cache, an anti-tracking
+measure, on by default, no UI). **`SpooferBungeeCord` also stays and probably
+should not** — see `known-issues.md`.
+
+### The Tsunami menu had two entries
+
+Click GUI and Back. It now carries **Social**, **Resource Packs** and
+**Accounts** as well — every place the client owns. The pack browser in
+particular could previously only be found from inside the ClickGUI's sidebar.
+
+### Every avatar in the client was a dead link
+
+`AVATAR_BASE_URL` was `https://avatar.tsunami.invalid/avatar`. Pointing it at a
+`.invalid` host was how the CCBlueX data leak was cut on 2026-09-01, with a note
+saying local rendering "should follow" — it never did, so the account circle had
+been resolving nothing ever since. It was drawn with an `<object>`, which is why
+the symptom was "sometimes nothing, sometimes a mess": an `<object>` whose
+resource fails renders whatever the browser decides.
+
+Now `/api/v1/client/resource/skin` answers from Minecraft's own `SkinManager` and
+a new `PlayerHead.svelte` crops the head out with CSS, the way `TargetHud`
+already did. Three separate bugs had to be fixed to make that endpoint work:
+
+* it read `world.players()`, which throws when there is no level — **every**
+  request from a menu was a 500
+* `mc.textureManager.getTexture` *uploads* a texture that is not resident, which
+  is a GL call; from a Ktor worker it died with "Uploading texture". In game it
+  had always been a cache hit, which is why this never showed before
+* `SkinManager.get` reads the texture property already on the `GameProfile` — it
+  does not go and find one. Without `fetchProfile`/`fetchByName` first, every
+  avatar silently resolved to a default skin
+
+Verified: `?name=Notch` returns a real RGBA skin whose face region is a face,
+`?name=zzqqxxnotreal99` returns a bundled default, and the account circle draws a
+correct round head.
+
+### The splash logo was a small mark on a big empty canvas
+
+`logo_banner.png` was 1920x721 with the wave occupying 551x419 — **6.8% of the
+pixels were opaque**. `MixinLoadingOverlay` scales the whole texture to a
+fraction of the screen, so the transparent margin came straight off the size of
+the mark, and it was sampled from a heavily downscaled mip. Cropped to the
+artwork, with `ClientLogoTexture.WIDTH/HEIGHT` updated to match: the mark renders
+**1.72x larger** for the same window, from a texture that is all mark.
+
+The launcher's icon hit this exact trap; the launcher's CLAUDE.md has that story.
+
+### The animated background was off by default
+
+`shaderEnabled` defaulted to false, so the still mountain image was what everyone
+saw and the animation was one click away in a corner. It defaults to true now,
+and **the key was renamed `Shader` -> `AnimatedBackground`**, which is the part
+that makes it reach anybody: a default only applies to a value that is not
+already saved, and every existing `theme.json` had `"Shader": false`.
+
+Verified on a config that had the old value: it loaded, the old key was ignored,
+and the file came back with `"AnimatedBackground": true`. The log confirms
+`Compiled shader background for theme Tsunami` with no fallback.
 
 ## Trust — 1/1
 
