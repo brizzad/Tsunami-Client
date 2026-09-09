@@ -20,6 +20,7 @@
 package net.ccbluex.liquidbounce.features.module.modules.render
 
 import com.google.gson.JsonObject
+import net.ccbluex.liquidbounce.features.bundled.LiveModConfig
 import net.ccbluex.liquidbounce.features.bundled.ModConfigStore
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleCategories
@@ -46,7 +47,31 @@ private val store = ModConfigStore.json(
     }
 )
 
-private fun write(pair: Pair<String, Any>) = ModuleBundledMods.applyTo(store, MOD_ID, pair)
+/**
+ * Writes the setting to the file, and to the mod's live config.
+ *
+ * This mod keeps its fields private and exposes public static setters, so the
+ * live half is a call rather than a field write. The file makes the choice
+ * survive a restart; the setter makes it happen now.
+ *
+ * The setter names are spelled out at each call rather than looked up from a
+ * map, so `verify-live-config.mjs` can see them. A name assembled at run time
+ * is a name nothing checks, and a renamed setter would fail silently - the file
+ * write still succeeds, so the only symptom is the switch quietly needing a
+ * restart again.
+ */
+private fun write(pair: Pair<String, Any>) {
+    ModuleBundledMods.applyTo(store, MOD_ID, pair)
+
+    when (pair.first) {
+        "renderingEnabled" ->
+            LiveModConfig.call("me.andrew.healthindicators.Config#setRenderingEnabled", pair.second)
+        "heartStackingEnabled" ->
+            LiveModConfig.call("me.andrew.healthindicators.Config#setHeartStackingEnabled", pair.second)
+        "heartOffset" ->
+            LiveModConfig.call("me.andrew.healthindicators.Config#setHeartOffset", pair.second)
+    }
+}
 
 /**
  * HealthIndicators

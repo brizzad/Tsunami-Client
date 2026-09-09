@@ -19,6 +19,7 @@
  */
 package net.ccbluex.liquidbounce.features.module.modules.render
 
+import net.ccbluex.liquidbounce.features.bundled.LiveModConfig
 import net.ccbluex.liquidbounce.features.bundled.ModConfigStore
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleCategories
@@ -28,7 +29,18 @@ private const val MOD_ID = "itemphysic"
 
 private val store = ModConfigStore.json("itemphysic-client.json")
 
-private fun write(pair: Pair<String, Any>) = ModuleBundledMods.applyTo(store, MOD_ID, pair)
+/**
+ * Writes the setting twice, on purpose.
+ *
+ * ItemPhysic's keys are already `rendering.x`, which is the in-memory path under the static CONFIG too.
+ * The file makes the choice survive a restart; the memory write makes it
+ * happen now. Neither is enough alone - a file write waits for the next
+ * launch, and a memory write is forgotten at the end of this one.
+ */
+private fun write(pair: Pair<String, Any>) {
+    ModuleBundledMods.applyTo(store, MOD_ID, pair)
+        LiveModConfig.set("team.creative.itemphysic.ItemPhysic#CONFIG.${pair.first}", pair.second)
+}
 
 /**
  * Inverted on purpose. ItemPhysic stores `rendering.vanillaRendering`, where

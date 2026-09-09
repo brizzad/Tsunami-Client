@@ -421,6 +421,98 @@ keyed `tsunami.module.<lowerCamelName>.description`. Without it the client logs
 with no description. Verified: all 395 module keys are present and only a newly
 added module was missing one.
 
+## Every bundled mod is a module, and every module toggles live
+
+**Nathan's rule, stated 2026-09-08. It is not negotiable and it applies to every
+mod added from here on, without exception.**
+
+A mod that ships with Tsunami must reach the player as:
+
+1. **its own `ClientModule`** - a row in the module list with a switch on it,
+   the same shape as `ModuleBetterHitreg`. Not a `ValueGroup` buried inside
+   `BundledMods`; that is where the switches went to die, and it took a
+   complaint to find out nobody could reach them.
+2. **configurable from the ClickGUI**, through a bridge to the mod's own config.
+3. **toggleable without restarting the game.**
+
+The third is the one that is easy to skip, because writing a config file and
+saying "applies next launch" looks finished. It is not finished. A switch that
+needs a restart is a switch the player does not believe in.
+
+### How to get a live toggle without merging the mod
+
+**You almost never can merge it.** Folding source into this GPLv3 codebase needs
+a compatible licence, and most of what is bundled does not have one - Jade is
+CC-BY-NC-SA-4.0, whose NonCommercial clause contradicts GPLv3 outright; 3D Skin
+Layers is a custom "tr7zw Protective" licence; Xaero's Minimap is All Rights
+Reserved with no public source at all. Better Hitreg is merged because it is
+Apache-2.0, which is the exception rather than the pattern. **Check the licence
+before assuming**, with `curl https://api.modrinth.com/v2/project/<slug>`.
+
+The restart requirement is not caused by the mod being a separate jar. It is
+caused by *how the setting is changed*: writing the mod's config file, which it
+read once at startup. Two mechanisms avoid that, and neither touches its source:
+
+* **A render gate.** Mixin into the mod's own draw path and no-op while the
+  module is off. This is our bytecode transform, not a copy of their code, so no
+  licence question arises. It is already how this repo reaches third-party code:
+  `MixinPacketWrapper` targets `com.viaversion.viaversion...` and the `truffle.*`
+  mixins target the JS runtime, both with
+  `@Mixin(targets = "...", remap = false)`.
+* **Writing the mod's in-memory config**, for settings it re-reads rather than
+  caches. Live, but fragile across mod updates - so it needs the same key
+  checking `verify-bridge-keys.mjs` does for files.
+
+Write the config file *as well*, so the choice survives a restart. The gate makes
+it immediate; the file makes it stick.
+
+### Where each bundled mod stands
+
+Checked 2026-09-08 by `javap` over the jars in the Modrinth cache, and every
+path below is re-checked by `node scripts/verify-live-config.mjs`.
+
+| Mod | Live handle | Toggles without restart |
+| --- | --- | :-: |
+| 3D Skin Layers | `dev.tr7zw.skinlayers.versionless.ModBase#config.<field>` | yes |
+| Jade | `snownee.jade.Jade#config().general().setDisplayTooltip` | yes |
+| AppleSkin | `squeek.appleskin.ModConfig#INSTANCE.<field>` | yes |
+| Shield Statuses | `walksy.shieldstatus.config.Config#modEnabled` | yes |
+| ItemPhysic | `team.creative.itemphysic.ItemPhysic#CONFIG.rendering.<field>` | yes |
+| Health Indicators | `me.andrew.healthindicators.Config#set<X>` | yes |
+| **Xaero's Minimap** | **none found** | **no** |
+| Simple Voice Chat | not attempted | no |
+| Replay Mod | not attempted | no |
+| ViaFabricPlus | n/a - no enable flag at all | n/a |
+
+**Xaero's is the one that resisted, and what was checked is worth recording so
+nobody repeats it.** `XaeroMinimap.instance` is a public static and
+`IXaeroMinimap.getSettings()` returns a `ModSettings`, but `ModSettings` holds
+exactly two boolean fields and neither is the minimap toggle - `getMinimap()`
+reads from the newer `xaero.hud.*` system instead. The mod is All Rights
+Reserved with no published source, so the next step is decompiling `getMinimap()`
+to find what it actually reads. Not guessed at: a wrong reflective path fails
+silently and leaves the switch looking broken. It stays file-only until someone
+finds the real handle. It is `enabled: false` in `profiles.rs`, so most players
+never load it.
+
+Voice Chat and Replay Mod are not oversights either. Voice Chat's `disabled`
+flag binds an audio device at startup, and Replay Mod's recording flags are read
+when a recording starts - both are plausibly restart-bound rather than merely
+unwired, and neither draws anything, so the live toggle buys little. Worth a
+look, not worth guessing at.
+
+
+### The order to do it in
+
+1. Read the licence. It decides merge-versus-gate before anything else.
+2. Find the draw path - `javap` over the jar in
+   `~/.gradle/caches/modules-2/files-2.1/maven.modrinth/<slug>/`, or its source
+   when there is one.
+3. Gate it behind the module's `running`.
+4. Bridge its config keys, read from a real config the mod wrote. Never guess.
+5. Prove the toggle in a running client, on *and* off, without restarting.
+
+
 ## Bridging a bundled mod into the ClickGUI
 
 The strategy doc has one hard rule: every bundled mod must be configurable through

@@ -19,6 +19,7 @@
  */
 package net.ccbluex.liquidbounce.features.module.modules.render
 
+import net.ccbluex.liquidbounce.features.bundled.LiveModConfig
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleCategories
 import net.ccbluex.liquidbounce.features.module.modules.misc.SHIELD_ACTIVE_COLOR
@@ -113,6 +114,12 @@ object ModuleShieldStatuses : ClientModule(
         .onChanged { shieldWrite(SHIELD_DISABLED_COLOR to walksyColor(it)) }
 
     init {
-        enabledValue.onChanged { on -> shieldWrite("General/Global Options/Mod Enabled" to on) }
+        enabledValue.onChanged { on ->
+            shieldWrite("General/Global Options/Mod Enabled" to on)
+
+            // Live as well as saved: the mod reads a plain public static boolean
+            // each time it tints a shield, so setting it takes effect at once.
+            LiveModConfig.set("walksy.shieldstatus.config.Config#modEnabled", on)
+        }
     }
 }

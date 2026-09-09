@@ -19,6 +19,7 @@
  */
 package net.ccbluex.liquidbounce.features.module.modules.render
 
+import net.ccbluex.liquidbounce.features.bundled.LiveModConfig
 import net.ccbluex.liquidbounce.features.bundled.ModConfigStore
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleCategories
@@ -42,8 +43,22 @@ private const val MOD_ID = "skinlayers3d"
 
 private val store = ModConfigStore.json("skinlayers.json")
 
-private fun write(vararg pairs: Pair<String, Any>) =
+/**
+ * Writes the setting twice, on purpose.
+ *
+ * tr7zw keeps a public static `config` on the versionless ModBase, with public fields named exactly as the config keys.
+ * The file makes the choice survive a restart; the memory write makes it
+ * happen now. Neither is enough alone.
+ */
+private fun write(vararg pairs: Pair<String, Any>) {
     ModuleBundledMods.applyTo(store, MOD_ID, *pairs)
+        // Live, so the switch does not wait for a restart. Field names on tr7zw's
+        // config object are the same strings as the config keys, which is why one
+        // map serves both.
+        pairs.forEach { (key, value) ->
+            LiveModConfig.set("dev.tr7zw.skinlayers.versionless.ModBase#config.$key", value)
+        }
+}
 
 /**
  * Off only when the mod's own config already has every layer off, so somebody who

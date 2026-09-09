@@ -20,6 +20,7 @@
 package net.ccbluex.liquidbounce.features.module.modules.render
 
 import net.ccbluex.liquidbounce.config.types.group.ValueGroup
+import net.ccbluex.liquidbounce.features.bundled.LiveModConfig
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleCategories
 import net.ccbluex.liquidbounce.features.module.modules.misc.JadeBossBar
@@ -68,7 +69,17 @@ object ModuleJade : ClientModule(
         // but as "Tooltip" three levels down under General, where nobody looking
         // to turn Jade off would find it. Same key, same write, asked where the
         // question is.
-        enabledValue.onChanged { on -> write("general.displayTooltip" to on) }
+        enabledValue.onChanged { on ->
+            write("general.displayTooltip" to on)
+
+            // Live as well as saved. Jade keeps its config behind getters -
+            // Jade.config() then general() - and exposes a real setter, so the
+            // overlay stops drawing on the next frame rather than the next launch.
+            LiveModConfig.callVia(
+                "snownee.jade.Jade#config().general().setDisplayTooltip",
+                on,
+            )
+        }
     }
 
     private fun write(vararg pairs: Pair<String, Any>) = ModuleBundledMods.applyTo(jadeStore, JADE_ID, *pairs)
