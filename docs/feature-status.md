@@ -489,7 +489,7 @@ same `DoRender` set as every other AntiBlind switch.
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Friends list | done | `FriendManager` + `.friend`, and a **Social** screen off the title menu (2026-09-08) |
+| Friends list | done | local friends **and** Tsunami friends with requests, DMs, images and pack sharing (2026-09-09) |
 | Skin manager | present | `SkinChanger` |
 | Cosmetics | present | `Wings`, `Hats`, rendered locally — no infrastructure to depend on |
 | Server address / player count / ping | done | `{session.server.*}`, `{session.ping}` |
@@ -497,7 +497,7 @@ same `DoRender` set as every other AntiBlind switch.
 | Voice chat | done | Simple Voice Chat `fabric-2.6.22+26.2`, off by default |
 | Replay | done | Replay Mod `26.2-2.6.27`, off by default |
 | **Name history** | **blocked** | Mojang removed the endpoint |
-| **Cross-server chat** | **deferred** | needs a chat server |
+| Cross-server chat | **built** | friends-only DMs in `tsunami-service`; the service is not deployed yet |
 | **Screenshot uploader** | **deferred** | needs an image host |
 | **Spotify** | **blocked** | Craftify is All Rights Reserved and stops at 1.21.11; re-checked 2026-09-01, both still fatal |
 | ~~IP protection~~, ~~launcher minigames~~ | excluded | as specified |
@@ -781,6 +781,114 @@ already saved, and every existing `theme.json` had `"Shader": false`.
 Verified on a config that had the old value: it loaded, the old key was ignored,
 and the file came back with `"AnimatedBackground": true`. The log confirms
 `Compiled shader background for theme Tsunami` with no fallback.
+
+## The social system — built 2026-09-09
+
+Phases 4-6 of `docs/backend-service-scope.md`: friend requests, direct messages,
+image attachments and pack sharing. The service half is
+`tsunami-service/src/main/kotlin/net/tsunami/service/social/`; the client half is
+`SocialApi`, `SocialLive` and the **Social** screen.
+
+### Two kinds of friend, and they are not merged
+
+| | Local friends | Tsunami friends |
+| --- | --- | --- |
+| Where | `Tsunami/friends.json` | the service |
+| Needs an account | no | yes, both ends |
+| Works offline | yes | no |
+| Effect | the client will not target them | you can message them |
+| Added by | typing a name | a request the other person accepts |
+
+Merging them would be wrong both ways round: a local friend may never have heard
+of Tsunami, and a Tsunami friend you have not marked locally should stay
+targetable if that is what you want. The screen shows both and labels them.
+
+### The schema's one real idea
+
+**A relationship is one row, keyed on the ordered pair** — `low_uuid` is always
+the smaller UUID. "A and B" therefore cannot exist twice, which makes crossed
+requests impossible by construction: if A asks B while B is asking A, the second
+insert hits the primary key and the handler treats it as the accept it obviously
+is. Every social query is then an equality rather than
+`(a=? AND b=?) OR (a=? AND b=?)` repeated in fifteen places, which is how the
+two directions eventually disagree.
+
+**Declining deletes the row.** A stored decline either has to be shown to the
+requester — worse than silence — or has to silently stop them asking again, which
+is a block wearing a different name. Deleting means a declined request looks
+exactly like one that was never answered, and `block` exists for the other case.
+
+### Three rules enforced in the service, not the client
+
+* **DMs are friends-only**, checked at send. A token is not enough to message a
+  stranger.
+* **A shared pack is `slug` + `version`, resolved at read time.** Never a URL and
+  never a blob — a pack withdrawn this morning stops being installable from a
+  message sent yesterday, which is the only way a takedown means anything. The
+  chat bubble says "no longer available" and offers nothing.
+* **An attachment has no public URL.** Fetching one requires being party to a
+  conversation it was sent in, and a miss answers 404 rather than 403 so an id
+  cannot be probed for existence.
+
+### Images
+
+Typed by their own magic bytes, never by the request: an HTML file called
+`cat.png` is refused at upload rather than served back later with a content type
+that would make a browser run it. PNG, JPEG and GIF only — every extra decoder is
+extra surface in whatever renders these. 8 MB and 8192px caps, and the blob key
+is the SHA-256, so one picture sent to five people is stored once.
+
+The client proxies both directions. The page posts raw bytes to the interop
+server and reads images back from `/api/v1/client/social/image/{id}`, so it never
+holds a service token — the same rule the pack browser follows.
+
+### Live delivery is a courtesy, never a guarantee
+
+Every message is a row before anything is pushed, so a client whose socket never
+connected, dropped, or was killed by a proxy reads the same conversation over
+REST. `SocialLive` therefore does not retry hard and reports nothing to the
+player: a failure there costs a notification, not a message.
+
+The socket does not carry commands — it only ever flows server to client, which
+keeps every authorisation decision in the REST handlers. It increments a revision
+counter; the page polls that counter (one integer, no service call) and does a
+full read only when it moves. One request per real event instead of one per
+interval.
+
+**The plugin is optional.** Declaring a `webSocket` route without
+`install(WebSockets)` throws while `routing {}` is being built and Ktor then
+answers **404 for every route in the application** — including `/health`. So the
+route registers only when the host installed the plugin.
+
+### What was verified, and what was not
+
+**Verified: 24 new service tests against a real PostgreSQL**, 38 in the suite,
+all green. They cover the request flow in both directions, only-the-target-can-
+accept, crossed requests, unfriend affecting both sides, block surviving an
+unfriend and only being liftable by the blocker, friends-only sending, a pending
+request not being enough, empty and over-long messages, unread counts, history
+surviving an unfriend, image upload and cross-account fetch refusal, a
+non-image rejected whatever it claims to be, an oversized image, attaching
+somebody else's upload, pack sharing, and a withdrawn pack becoming
+uninstallable from an old message.
+
+**Verified in a running client:** the interop layer signed out, the local-friend
+half end to end, and the screen itself — tabs, the per-tab add field, the
+disabled state while signed out, and the sign-in prompt.
+
+**Not verified: the signed-in client-to-service path.** `runClient` uses an
+offline dev account, and an offline account cannot get a service account — it has
+no credential Mojang will vouch for, which is a decision rather than a gap. The
+sign-in attempt fails correctly with "Mojang refused the join (403)". This is the
+same limitation already recorded for step 2 of the handshake, and closing it
+needs a premium login. `scripts/verify-social-wire.mjs` covers the highest-risk
+part of that gap by proving the client's DTOs still match the service's view
+classes field for field — Gson binds by name, so a rename there is silent.
+
+**Not built: moderation.** No reporting, no retention limit, no scanning, no
+admin visibility into message content. §7.1 and §7.2 of the scoping doc are still
+open and hosting user images is exactly what they are about — see
+`tsunami-service/README.md`.
 
 ## Trust — 1/1
 

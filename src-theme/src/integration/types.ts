@@ -71,17 +71,76 @@ export interface Pack {
  * `emblemLoaded` separates "nobody has the emblem" from "there is no service to
  * ask", which look the same on screen and mean opposite things.
  */
-export interface Friend {
+/** A local friend: a name this client will not treat as a target. Needs no account. */
+export interface LocalFriend {
     name: string;
     alias: string | null;
     /** The skin sheet endpoint; crop the head out of it with PlayerHead. */
     avatar: string;
 }
 
+/** Somebody with a Tsunami account. `online` is only ever true for a friend. */
+export interface Person {
+    uuid: string;
+    username: string;
+    online: boolean;
+    avatar: string;
+}
+
+export interface DirectMessage {
+    id: number;
+    mine: boolean;
+    kind: "text" | "image" | "pack";
+    body: string | null;
+    /** Proxied through the client, so the page never holds a service token. */
+    image?: string;
+    packSlug?: string;
+    packVersion?: string;
+    /** False once the pack has been withdrawn - resolved when the message is read. */
+    packAvailable?: boolean;
+    sentAt: string;
+}
+
+export interface TsunamiFriend {
+    person: Person;
+    since?: string;
+    unread: number;
+    lastMessage?: DirectMessage;
+}
+
+export interface FriendRequest {
+    person: Person;
+    direction: "incoming" | "outgoing";
+    sentAt: string;
+}
+
 export interface Social {
-    friends: Friend[];
-    emblemLoaded: boolean;
-    emblemCount: number;
+    /** Local friends, which work with no account and no network. */
+    local: LocalFriend[];
+
+    signedIn: boolean;
+    username?: string;
+    /** Whether the live socket is up. Messaging works either way. */
+    live: boolean;
+    revision: number;
+    baseUrl: string;
+
+    /** False when the service could not be reached; `error` says why. */
+    reachable: boolean;
+    error?: string;
+
+    friends: TsunamiFriend[];
+    incoming: FriendRequest[];
+    outgoing: FriendRequest[];
+    blocked: Person[];
+}
+
+export interface UploadedImage {
+    id: string;
+    mime: string;
+    sizeBytes: number;
+    width?: number;
+    height?: number;
 }
 
 export interface Profile {

@@ -756,6 +756,32 @@ presence, no requests, no server that knows about it. The emblem count is the
 only thing from the service and it is reported as *not loaded* rather than
 zero when there is nothing to ask. Do not add a route that publishes the list.
 
+## The social system spans two repos
+
+Built 2026-09-09. Friend requests, DMs, images and pack sharing. The half
+that matters lives in **`tsunami-service`** (`social/` package, `V3__social.sql`,
+24 tests); this repo holds `SocialApi` (typed wrapper), `SocialLive` (the
+socket), `SocialFunctions.kt` (the interop proxy) and `routes/menu/social/`.
+
+* **Local friends and Tsunami friends are different things.** `FriendManager`
+  is local, offline, needs no account, and only stops the client targeting
+  somebody. A Tsunami friend is an account you can message. Do not merge them.
+* **`scripts/verify-social-wire.mjs` is the only thing connecting the two
+  repos' DTOs.** Gson binds by field name and nothing is shared at compile
+  time, so a rename is silent - the field arrives null and usernames go blank.
+  Run it after touching either side.
+* **The page never holds a service token.** Images are proxied through the
+  interop server both ways, same rule as the pack browser.
+* **The socket is liveness only.** Every message is a row before it is pushed,
+  so losing the socket costs a notification and nothing else. It carries no
+  commands; it bumps a counter the page polls.
+
+**You cannot sign in from `runClient`.** It uses an offline dev account, and
+an offline account cannot have a service account - Mojang will not vouch for
+it, so `/social/signin` fails with a 403 and that is correct. Testing the
+signed-in path needs a premium login, the same blocker recorded for step 2 of
+the handshake.
+
 ## Version switching, and why merging is the safe path
 
 Mid-launch version switching is the flagship feature and the brief says not to

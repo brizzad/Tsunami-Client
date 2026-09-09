@@ -23,6 +23,8 @@ import type {
     PackLibrary,
     PersistentStorageItem,
     Social,
+    DirectMessage,
+    UploadedImage,
     Profile,
     ProfileLibrary,
     PlayerData,
@@ -240,16 +242,93 @@ export async function getSocial(): Promise<Social> {
     return await response.json();
 }
 
-export async function addFriend(name: string, alias: string): Promise<void> {
-    return await socialRequest<void>("/add", {name, alias});
+/** Just the counter, for polling. Cheap on purpose - see SocialLive. */
+export async function getSocialRevision(): Promise<{ revision: number; live: boolean }> {
+    const response = await fetch(`${API_BASE}/client/social/revision`);
+
+    return await response.json();
 }
 
-export async function setFriendAlias(name: string, alias: string): Promise<void> {
-    return await socialRequest<void>("/alias", {name, alias});
+export async function socialSignIn(): Promise<{ uuid: string; username: string }> {
+    return await socialRequest("/signin", {});
 }
 
-export async function removeFriend(name: string): Promise<void> {
-    return await socialRequest<void>("/remove", {name});
+// ---- Tsunami friends ------------------------------------------------------
+
+export async function requestTsunamiFriend(name: string): Promise<void> {
+    return await socialRequest<void>("/request", {name});
+}
+
+export async function acceptTsunamiFriend(uuid: string): Promise<void> {
+    return await socialRequest<void>("/accept", {uuid});
+}
+
+/** Declines, cancels or unfriends - the service treats all three as one row. */
+export async function removeTsunamiFriend(uuid: string): Promise<void> {
+    return await socialRequest<void>("/remove", {uuid});
+}
+
+export async function blockTsunamiUser(uuid: string): Promise<void> {
+    return await socialRequest<void>("/block", {uuid});
+}
+
+export async function unblockTsunamiUser(uuid: string): Promise<void> {
+    return await socialRequest<void>("/unblock", {uuid});
+}
+
+// ---- conversations --------------------------------------------------------
+
+export async function getMessages(uuid: string): Promise<DirectMessage[]> {
+    const response = await fetch(`${API_BASE}/client/social/messages/${uuid}`);
+
+    if (!response.ok) {
+        const reason = await response.json().catch(() => null);
+        throw new Error(reason?.reason ?? `could not read that conversation (${response.status})`);
+    }
+
+    return (await response.json()).messages;
+}
+
+export async function sendMessage(uuid: string, body: string): Promise<DirectMessage> {
+    return await socialRequest<DirectMessage>(`/messages/${uuid}`, {body});
+}
+
+export async function sendImageMessage(uuid: string, attachmentId: string, caption: string | null): Promise<DirectMessage> {
+    return await socialRequest<DirectMessage>(`/messages/${uuid}/image`, {attachmentId, caption});
+}
+
+export async function sharePack(uuid: string, slug: string, version: string): Promise<DirectMessage> {
+    return await socialRequest<DirectMessage>(`/messages/${uuid}/pack`, {slug, version});
+}
+
+/**
+ * Uploads the raw bytes of a picked file.
+ *
+ * Not JSON and not multipart: the page has the File already, and the service
+ * decides what it is from the bytes, so there is nothing to describe.
+ */
+export async function uploadImage(file: File): Promise<UploadedImage> {
+    const response = await fetch(`${API_BASE}/client/social/upload`, {
+        method: "POST",
+        body: await file.arrayBuffer()
+    });
+
+    if (!response.ok) {
+        const reason = await response.json().catch(() => null);
+        throw new Error(reason?.reason ?? `could not upload that image (${response.status})`);
+    }
+
+    return await response.json();
+}
+
+// ---- local friends --------------------------------------------------------
+
+export async function addLocalFriend(name: string): Promise<void> {
+    return await socialRequest<void>("/local/add", {name});
+}
+
+export async function removeLocalFriend(name: string): Promise<void> {
+    return await socialRequest<void>("/local/remove", {name});
 }
 
 export async function getProfileLibrary(): Promise<ProfileLibrary> {

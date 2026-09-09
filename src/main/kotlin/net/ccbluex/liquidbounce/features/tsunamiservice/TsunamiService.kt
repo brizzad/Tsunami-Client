@@ -201,6 +201,10 @@ object TsunamiService {
         // A holder set outliving the session that fetched it would keep badging
         // people after sign-out, from data this client is no longer entitled to.
         EmblemHolders.clear()
+        // Same reasoning: the socket is authenticated with the token that has
+        // just stopped existing, and a live connection outliving the session
+        // would keep delivering messages to somebody who signed out.
+        SocialLive.stop()
     }
 
     fun packs(query: String? = null): List<PackView> {
