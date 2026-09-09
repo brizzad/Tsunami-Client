@@ -22,6 +22,8 @@ import type {
     PackInstallResult,
     PackLibrary,
     PersistentStorageItem,
+    Profile,
+    ProfileLibrary,
     PlayerData,
     PrintableKey,
     Protocol,
@@ -181,6 +183,54 @@ export async function uninstallPack(file: string): Promise<void> {
 
 export async function setPackApplied(file: string, applied: boolean): Promise<PackApplyResult> {
     return await packRequest<PackApplyResult>("/apply", {file, applied});
+}
+
+/*
+ * Profiles.
+ *
+ * Same shape as the pack calls above and for the same reason: the read
+ * answers whatever the folder holds, including files it could not parse, so
+ * a broken profile is visible rather than missing. The writes throw with the
+ * client's own message, because a save that did not happen must not look
+ * like one that did.
+ */
+async function profileRequest<T>(path: string, body: unknown): Promise<T> {
+    const response = await fetch(`${API_BASE}/client/profiles${path}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+        const reason = await response.json().catch(() => null);
+        throw new Error(reason?.reason ?? `request failed (${response.status})`);
+    }
+
+    return response.status === 204 ? (undefined as T) : await response.json();
+}
+
+export async function getProfileLibrary(): Promise<ProfileLibrary> {
+    const response = await fetch(`${API_BASE}/client/profiles`);
+
+    return await response.json();
+}
+
+export async function saveProfile(name: string): Promise<Profile> {
+    return await profileRequest<Profile>("/save", {name});
+}
+
+export async function loadProfile(name: string): Promise<Profile> {
+    return await profileRequest<Profile>("/load", {name});
+}
+
+export async function deleteProfile(name: string): Promise<void> {
+    return await profileRequest<void>("/delete", {name});
+}
+
+export async function openProfileFolder(): Promise<void> {
+    return await profileRequest<void>("/folder", {});
 }
 
 export async function getPersistentStorageItems(): Promise<PersistentStorageItem[]> {

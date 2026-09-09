@@ -568,7 +568,7 @@ that would have argued for shipping a second minimap nobody needs.
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Profile import / export | done | `.config export|import|profiles`, plain files |
+| Profile import / export | done | `.profile` + ClickGUI → Profiles, one JSON file each; rebuilt 2026-09-08 |
 | One-click Fabric mod install | present | launcher: install, list and delete custom mods |
 | Anti-forced-resource-pack | done | `NoServerResourcePack`, two modes |
 | **In-launcher mod browser** | **built** | Modrinth, 2026-09-08; CurseForge deliberately not, see below |
@@ -599,6 +599,100 @@ download URL at all, so any launcher's support is partial by construction
 (Prism's maintainers say the same). A key would also have to live in a public
 GPLv3 repository. The provider seam in `app::mod_browser` exists so that adding
 it later is one new arm rather than a rewrite. Nathan's call, 2026-09-08.
+
+## Profiles — a setup in one file
+
+Built 2026-09-08. A profile saves **the whole module tree**: which modules are
+on, every setting inside them, every keybind, and the HUD layout — because
+`ModuleHud` holds `Themes > Tsunami > Components`, so each element's alignment
+and offsets are settings on a module like anything else. That tree is exactly
+what `Tsunami/modules.json` already holds, so a profile is that file with a
+header on top and nothing was re-implemented to make one:
+`ConfigSystem.serializeValueGroup` and `deserializeValueGroup` are the same two
+calls the client uses to save and load itself.
+
+Three surfaces, one implementation (`features/profiles/ProfileManager`):
+
+| Surface | What it is |
+| --- | --- |
+| **ClickGUI → Profiles** | the sidebar entry beside HUD Editor, Resource Packs and Settings |
+| `.profile list/save/load/delete/folder` | the command surface, autocompleted from the folder |
+| `Tsunami/profiles/*.json` | the files themselves — one per profile |
+
+**Sharing is the file, and that is the whole design.** There is no import step,
+no account and no service: dropping a file into `profiles/` installs it and
+deleting the file uninstalls it, so a profile survives Discord unchanged. "Open
+folder" is in the GUI header and `.profile folder` in chat, because putting the
+player in front of that folder is the one thing a page inside the game cannot do
+for itself.
+
+**Client settings deliberately do not travel.** Command prefix, language,
+browser settings and target selection live in `Settings` (`GlobalManager`), a
+different root config, and they stay yours — a YouTuber's PvP profile changing
+your chat prefix would be a bug. Accounts, friends and waypoints are separate
+roots too, and none of them describes a setup.
+
+**A profile from another version loads partially, on purpose.**
+`deserializeValueGroup` skips values it does not recognise and logs the ones
+that fail rather than aborting, so a profile saved before a module existed loads
+everything else and leaves that module at its default. Refusing the whole file
+over one unknown key would make every profile expire the day the client updates.
+The header records the client version so the GUI can say where a file came from.
+
+**Loading does three things past deserializing, and skipping any one shows the
+player something other than what is running:** `AutoConfig.withLoading` suppresses
+the per-module toast (without it a load buries the screen in ~69 of them) and
+syncs the ClickGUI on the way out; `HudComponentManager.updateComponents()` tells
+the HUD its elements moved; and the tree is written back to `modules.json`
+immediately, so a crash before the next clean shutdown does not discard the load.
+
+### What was actually driven, 2026-09-08
+
+In a running client, over its interop API and then through the real UI in a
+browser:
+
+* **Round trip.** Three modules off (72 → 69 enabled), load, and all three back
+  on by name. Nested settings too: Zoom 42 / DurationFactor 7 saved, changed to
+  11 / 1, and restored exactly by the load.
+* **A HUD element's position travels.** ArmorHud moved to offset 77/33, saved,
+  moved to 5/5, and the load put it back at 77/33 — the check that the HUD
+  really is part of a profile rather than a claim about the config tree.
+* **It reaches into the bundled mods.** Shield Statuses off → save → on → load,
+  and `run/config/shieldstatus.json`'s "Mod Enabled" tracked every step. So a
+  profile drives the `LiveModConfig` reflective writes as well: loading one
+  changes a bundled mod **without a restart**, and `debug.log` recorded zero
+  `LiveModConfig: could not` entries across the run.
+* **Bad input.** Path traversal (`../evil`, `a/b`), illegal characters, empty,
+  over-long and all-dot names each refused with their own sentence, and nothing
+  written outside `profiles/`.
+* **Bad files.** A corrupt JSON file and a headers-only file both *listed* with
+  their reason rather than hidden, both refused on load with distinct messages,
+  and neither left the client half-loaded.
+* **The UI itself.** Clicking Load on the PvP card took the client from 75 to 69
+  enabled modules and moved the Active badge; Delete and Save-over each ask once
+  and clear when you reach for a different button.
+
+Two bugs were found this way and fixed. `error !== null` in the theme was true
+for every good profile, because Gson omits a null member rather than writing
+`null` — every card rendered with the "broken" border. And the active-profile
+pointer only reached disk at a clean shutdown, so a crash would have left the
+settings loaded and the label naming a different profile.
+
+### It replaced a second implementation rather than joining it
+
+`.config export | import | profiles` already existed, already wrote
+`Tsunami/profiles/` and already called itself profiles — which is why this row
+read **done** while there was no way in that was not a chat command, no delete,
+and no notion of which profile you were on. Those three subcommands are gone.
+
+`ProfileManager` still reads every file they wrote: `modulesTreeOf` accepts a
+Tsunami profile, an auto config (`"name": "autoconfig"`) and a bare module tree
+(`modules.json` itself), so nobody's saved setup was invalidated.
+
+**The profile's own name is stored under `profile`, not `name`.** `name` is the
+type discriminator in the auto-config format this also reads, where it has to be
+`"autoconfig"` or `"modules"` — a profile called "modules" would otherwise read
+back as a bare module tree, and any other name as a corrupt one.
 
 ## Trust — 1/1
 

@@ -44,6 +44,7 @@ import net.ccbluex.liquidbounce.event.handler
 import net.ccbluex.liquidbounce.features.account.AccountManager
 import net.ccbluex.liquidbounce.features.blink.BlinkManager
 import net.ccbluex.liquidbounce.features.command.CommandManager
+import net.ccbluex.liquidbounce.features.profiles.ProfileManager
 import net.ccbluex.liquidbounce.features.creativetab.tabs.HeadsCreativeModeTab
 import net.ccbluex.liquidbounce.features.global.GlobalManager
 import net.ccbluex.liquidbounce.features.misc.MouseTrail
@@ -280,6 +281,7 @@ object LiquidBounce : EventListener {
         SessionStats
         ConfigSystem.root(SpooferManager)
         ConfigSystem.root(GlobalManager)
+        ConfigSystem.root(ProfileManager)
         PostRotationExecutor
         ServerObserver
         ItemImageAtlas

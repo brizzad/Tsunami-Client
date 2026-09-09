@@ -37,6 +37,7 @@ import net.ccbluex.liquidbounce.features.command.commands.client.CommandHelp
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandHide
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandPacks
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandLocalConfig
+import net.ccbluex.liquidbounce.features.command.commands.client.CommandProfile
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandPanic
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandScript
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandTargets
@@ -137,6 +138,7 @@ object CommandManager : Collection<Command> by commandSet {
             CommandTargets,
             CommandConfig,
             CommandLocalConfig,
+            CommandProfile,
             CommandScript,
             CommandSay,
             CommandFakePlayer,

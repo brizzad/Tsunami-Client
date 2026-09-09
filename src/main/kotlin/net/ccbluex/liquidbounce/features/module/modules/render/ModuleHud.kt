@@ -38,6 +38,11 @@ import net.ccbluex.liquidbounce.integration.screen.impl.CustomSharedMinecraftScr
 import net.ccbluex.liquidbounce.integration.screen.impl.CustomStandaloneMinecraftScreen
 import net.ccbluex.liquidbounce.integration.screen.impl.CustomOverlay
 import net.ccbluex.liquidbounce.integration.theme.ThemeManager
+import net.ccbluex.liquidbounce.integration.theme.component.components.ArmorHudComponent
+import net.ccbluex.liquidbounce.integration.theme.component.components.CooldownsHudComponent
+import net.ccbluex.liquidbounce.integration.theme.component.components.HorseStatsHudComponent
+import net.ccbluex.liquidbounce.integration.theme.component.components.PackDisplayHudComponent
+import net.ccbluex.liquidbounce.integration.theme.component.components.PickupInfoHudComponent
 import net.ccbluex.liquidbounce.integration.theme.component.components.minimap.MinimapHudComponent
 import net.ccbluex.liquidbounce.utils.client.chat
 import net.ccbluex.liquidbounce.utils.client.inGame
@@ -120,8 +125,28 @@ object ModuleHud : ClientModule("HUD", ModuleCategories.RENDER, state = true, hi
 
     val themes = tree(ValueGroup("Themes"))
 
+    /**
+     * The native components, as config.
+     *
+     * **Every one of these has to be here or it is not persisted at all.** A
+     * `NativeHudComponent` does not register itself anywhere; it is a
+     * [ValueGroup] like any other and it is saved because this line puts it in
+     * the tree. Listing one in `HudComponentManager.nativeComponents` makes it
+     * appear in the HUD editor and nothing more.
+     *
+     * Only the minimap was here until 2026-09-08, so the five components that
+     * stopped being modules - ArmorHud, Cooldowns, HorseStats, PickupInfo and
+     * PackDisplay - could be moved and switched off and were back where they
+     * started on the next launch. Found while building profiles: a profile
+     * serializes this tree, and those five were simply not in it.
+     */
     val components = tree(ValueGroup("AdditionalComponents")).apply {
         tree(MinimapHudComponent)
+        tree(PackDisplayHudComponent)
+        tree(HorseStatsHudComponent)
+        tree(PickupInfoHudComponent)
+        tree(CooldownsHudComponent)
+        tree(ArmorHudComponent)
     }
 
     /**

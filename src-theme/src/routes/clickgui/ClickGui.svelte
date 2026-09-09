@@ -13,6 +13,7 @@
     export let onOpenHudEditor: () => void = () => {};
     export let onOpenSettings: () => void = () => {};
     export let onOpenPacks: () => void = () => {};
+    export let onOpenProfiles: () => void = () => {};
 
     type Section = { group: string; modules: Module[] };
 
@@ -193,6 +194,16 @@
                     -->
                     <button class="nav-item" type="button" onclick={onOpenPacks}>
                         <span>Resource Packs</span>
+                    </button>
+
+                    <!--
+                        A whole setup, saved and loadable. It sits beside the
+                        other three because it is the same kind of thing - a
+                        place you go - and because a profile system nobody can
+                        find is a profile system nobody uses.
+                    -->
+                    <button class="nav-item" type="button" onclick={onOpenProfiles}>
+                        <span>Profiles</span>
                     </button>
 
                     <button class="nav-item" type="button" onclick={onOpenSettings}>

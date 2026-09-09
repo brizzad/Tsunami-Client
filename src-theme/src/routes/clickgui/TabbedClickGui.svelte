@@ -15,15 +15,16 @@
     import type {ClickGuiValueChangeEvent, ScaleFactorChangeEvent} from "../../integration/events";
     import HudEditor from "./tabs/hud_editor/HudEditor.svelte";
     import PackBrowser from "./tabs/packs/PackBrowser.svelte";
+    import Profiles from "./tabs/profiles/Profiles.svelte";
 
     /*
-     * Four views, one shell. Upstream floated a pill of tabs over the top of
+     * Five views, one shell. Upstream floated a pill of tabs over the top of
      * everything, which is a second navigation system sitting on top of the one
      * inside the window - and it put "HUD Editor" and "Settings" at the same
      * level as the entire module list. They are now entries in the ClickGUI's
      * own sidebar, and this only decides which view is mounted.
      */
-    type View = "modules" | "hud" | "settings" | "packs";
+    type View = "modules" | "hud" | "settings" | "packs" | "profiles";
 
     /*
      * Which view to open on. Defaults to the module list, and is only ever
@@ -97,11 +98,14 @@
                 onOpenHudEditor={() => show("hud")}
                 onOpenSettings={() => show("settings")}
                 onOpenPacks={() => show("packs")}
+                onOpenProfiles={() => show("profiles")}
         />
     {:else if view === "hud"}
         <HudEditor onBack={() => show("modules")}/>
     {:else if view === "packs"}
         <PackBrowser onBack={() => show("modules")}/>
+    {:else if view === "profiles"}
+        <Profiles onBack={() => show("modules")}/>
     {:else}
         <GlobalSettings onBack={() => show("modules")}/>
     {/if}

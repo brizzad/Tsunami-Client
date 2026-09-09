@@ -58,6 +58,38 @@ export interface Pack {
     compatibility: PackCompatibility | null;
 }
 
+/*
+ * Profiles: a saved setup, one JSON file each.
+ *
+ * `error` non-null means the file is in the folder but could not be read.
+ * Those are listed rather than hidden - a profile a friend sent that turns
+ * out to be broken has to be visible to be explicable.
+ */
+export interface Profile {
+    name: string;
+    /*
+     * Optional, not just nullable. The client answers with Gson, which drops
+     * a null member rather than writing `null` - so an unset field arrives
+     * as `undefined` and `x !== null` is true for every good profile. Test
+     * these for truthiness, never against null.
+     */
+    author?: string;
+    clientVersion?: string;
+    savedAt?: string;
+    moduleCount: number;
+    enabledCount: number;
+    enabledModules: string[];
+    sizeBytes: number;
+    error?: string;
+}
+
+export interface ProfileLibrary {
+    /** The profile last saved or loaded, or "" when there has not been one. */
+    active: string;
+    folder: string;
+    profiles: Profile[];
+}
+
 /** A file in resourcepacks/ the catalogue no longer accounts for. */
 export interface OrphanPack {
     file: string;

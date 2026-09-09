@@ -109,12 +109,23 @@ rather than guessing, the shapes are not all alike. The three that matter:
 | List modules, with `enabled` | `GET /client/modules` |
 | One module's settings tree | `GET /client/modules/settings?name=X` |
 | Write it back | `PUT /client/modules/settings?name=X` |
-| Toggle a module | `POST /client/modules/toggle` with `{name, enabled}` |
+| Turn a module on / off / over | `PUT` / `DELETE` / `POST` `/client/modules/toggle` with `{name}` |
 | List HUD components + sizes | `GET /client/components/native` |
 | One component's settings | `GET`/`PUT /client/components/{id}/settings` |
 | Move one (what a drag sends) | `POST /client/components/{id}/alignment` |
 | What the HUD editor offers | `GET /client/components/{themeId}/catalog` |
 | Load a save, no UI needed | `POST /client/worlds/join` with `{"name": "New World"}` |
+
+**The verb is the instruction, and `enabled` in the body is ignored.**
+`ModuleRequest` is a record of one field, `name`: `PUT` enables, `DELETE`
+disables, and **`POST` flips**. Sending `{"name":"Zoom","enabled":false}` to
+POST turns Zoom *on* if it was off, and the route answers `403` with
+"already enabled" rather than doing nothing quietly.
+
+This table said `POST` with `{name, enabled}` until 2026-09-08, which is
+wrong in a way that hides itself: a POST to six modules that are all on
+looks exactly like setting them all off, so a test built on it passes and
+means something other than what it says.
 
 **`GET /client/components/native` 500s if you ask too early**, with
 `IllegalStateException: Rendersystem called from wrong thread` - it sizes the
@@ -235,6 +246,17 @@ PickupInfo joined it when they stopped being modules.
    `ModuleManager`, and delete its now-orphaned
    `tsunami.module.<name>.description` key. Component descriptions are the
    `description` constructor argument, not a lang key.
+
+6. **`tree(it)` it into `ModuleHud.components`, or nothing about it is
+   saved.** A `NativeHudComponent` does not register itself: being in
+   `nativeComponents` puts it in the HUD editor and nowhere else, and being
+   in `ModuleHud.components` is what puts it in `modules.json`. Miss this and
+   the component can be moved and switched off and is back at its default on
+   the next launch, with nothing anywhere saying why.
+
+   **This was missed for all five conversions** and found on 2026-09-08 while
+   building profiles - a profile serializes the module tree, and those five
+   were simply not in it. Only the minimap had ever been registered.
 
 **Report a non-zero size when there is nothing to draw.** The editor draws its
 drag handle from the `width`/`height` the component reports
@@ -646,6 +668,49 @@ key name as `\\.` in Kotlin source. Jade's config also lives in a subdirectory,
 Worth doing for any new bridge: resolve every key you added against the mod's real
 config file before trusting it. That catches typos and bad escaping in one pass - it
 found nothing wrong in the 83 Jade keys, but only because it was run.
+## Profiles are the module tree in a file
+
+Built 2026-09-08. `features/profiles/ProfileManager` is the only
+implementation; `.profile` and the ClickGUI's **Profiles** view are both thin
+surfaces over it, and `ProfileFunctions.kt` is the interop proxy between them.
+
+**A profile is `modules.json` with a header.** Saving is
+`ConfigSystem.serializeValueGroup(ModuleManager.modulesConfig)` and loading is
+`deserializeValueGroup` - the same two calls the client already uses on itself.
+Do not write a second serializer: anything that belongs in a profile belongs in
+the module tree, and anything in the module tree is already in every profile.
+
+That is also why the HUD travels. `ModuleHud` holds `Themes > <theme> >
+Components` and `AdditionalComponents`, so element positions are module
+settings like any other. Keybinds travel for the same reason.
+
+Four things that are easy to get wrong here:
+
+* **Loading needs three things past the deserialize.** `AutoConfig.withLoading`
+  (suppresses one toast per module - a load fires ~79 of them otherwise - and
+  syncs the ClickGUI), `HudComponentManager.updateComponents()` (or elements
+  stay where the old profile put them), and `ConfigSystem.store(...)` (or a
+  crash before the next clean shutdown discards the load).
+* **The name key is `profile`, not `name`.** `name` is the type discriminator
+  in the auto-config format `modulesTreeOf` also accepts, where it has to be
+  `"autoconfig"` or `"modules"`.
+* **A field the client leaves null is *absent* from the JSON, not null.** Gson
+  drops null members, so `error !== null` in the theme is true for every good
+  profile. Test for truthiness. That shipped and was caught in a live run.
+* **`.config export | import | profiles` used to do this too**, into the same
+  folder, in a different format. Those three subcommands are gone and
+  `modulesTreeOf` still reads what they wrote. Do not add a second path.
+
+Client-wide settings (`GlobalManager`), accounts, friends and waypoints are
+separate root configs and deliberately do not travel.
+
+**A profile load reaches the bundled mods, not just the module tree.**
+Deserializing fires each value's `onChanged`, which is what `ModConfigStore`
+and `LiveModConfig` hang off - so loading a profile rewrites the mod's own
+config file *and* its in-memory config, with no restart. Driven on
+2026-09-08: Shield Statuses off, saved, on, loaded, and
+`run/config/shieldstatus.json`'s "Mod Enabled" followed every step.
+
 ## Version switching, and why merging is the safe path
 
 Mid-launch version switching is the flagship feature and the brief says not to
