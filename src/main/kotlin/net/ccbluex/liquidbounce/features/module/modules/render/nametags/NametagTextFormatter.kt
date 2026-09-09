@@ -22,6 +22,7 @@ import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet
 import net.ccbluex.liquidbounce.config.types.group.ValueGroup
 import net.ccbluex.liquidbounce.config.types.list.Tagged
 import net.ccbluex.liquidbounce.utils.text.asPlainText
+import net.ccbluex.liquidbounce.features.tsunamiservice.EmblemHolders
 import net.ccbluex.liquidbounce.utils.text.joinToText
 import net.ccbluex.liquidbounce.utils.client.player
 import net.ccbluex.liquidbounce.utils.text.textOf
@@ -44,6 +45,18 @@ internal object NametagTextFormatter : ValueGroup("Text") {
     private val COUNT_STYLE = Style.EMPTY.applyFormats(ChatFormatting.AQUA, ChatFormatting.BOLD)
 
     private val BOT_STYLE = Style.EMPTY.applyFormats(ChatFormatting.RED, ChatFormatting.BOLD)
+
+    /**
+     * The emblem drawn beside a Tsunami user's name.
+     *
+     * A wave, in the client's own accent blue. Text rather than a texture so it
+     * inherits the nametag's scaling, shadow and background for free - a sprite
+     * here would need its own placement pass and would still be wrong at the
+     * first font size nobody tested.
+     */
+    private val EMBLEM_TEXT = "\u3030".asPlainText(
+        Style.EMPTY.withColor(TextColor.fromRgb(0x1FA8FF))
+    )
 
     private val BABY_TEXT = "Baby ".asPlainText()
 
@@ -85,6 +98,26 @@ internal object NametagTextFormatter : ValueGroup("Text") {
                     "${playerPing}ms".asPlainText(coloringBasedOnPing),
                     rightBracket,
                 )
+            }
+        },
+
+        /**
+         * Marks other people running Tsunami, the way Lunar badges its own.
+         *
+         * The set of holders is downloaded once and answered locally, so wearing
+         * this costs nobody a report of who they play with - see [EmblemHolders]
+         * for why that direction was chosen over a per-player lookup.
+         *
+         * Draws nothing until that set has arrived, which today is always: no
+         * service is deployed, so [EmblemHolders.loaded] stays false and this
+         * part is silently absent rather than wrong.
+         */
+        TSUNAMI("Tsunami") {
+            override fun apply(entity: Entity): Component? {
+                if (entity !is Player || !EmblemHolders.loaded) {
+                    return null
+                }
+                return EMBLEM_TEXT.takeIf { EmblemHolders.contains(entity.uuid) }
             }
         },
 

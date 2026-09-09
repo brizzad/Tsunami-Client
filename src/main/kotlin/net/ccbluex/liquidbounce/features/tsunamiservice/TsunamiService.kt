@@ -142,6 +142,10 @@ object TsunamiService {
         logger.info(
             "[TsunamiService] signed in as ${verified.account.username} (${verified.account.uuid})"
         )
+        // Off the caller's thread, and best-effort: a missing emblem is cosmetic,
+        // so a failure here must never surface as a failed sign-in.
+        EmblemHolders.refresh()
+
         return verified.account
     }
 
@@ -194,6 +198,9 @@ object TsunamiService {
     fun logout() {
         token = null
         account = null
+        // A holder set outliving the session that fetched it would keep badging
+        // people after sign-out, from data this client is no longer entitled to.
+        EmblemHolders.clear()
     }
 
     fun packs(query: String? = null): List<PackView> {
@@ -202,6 +209,24 @@ object TsunamiService {
         val json = get("/v1/packs$suffix")
         return gson.fromJson(json, Array<PackView>::class.java).toList()
     }
+
+    /**
+     * Every account that gets the emblem.
+     *
+     * One list, cached by [EmblemHolders], rather than a per-player lookup - the
+     * client must never report who it is standing next to. See that class.
+     */
+    fun emblemHolders(): Set<java.util.UUID> {
+        val json = get("/v1/emblem/holders")
+        val response = gson.fromJson(json, EmblemHoldersResponse::class.java)
+        return response.uuids.mapNotNullTo(HashSet()) {
+            runCatching { java.util.UUID.fromString(it) }.getOrNull()
+        }
+    }
+
+    private data class EmblemHoldersResponse(
+        @SerializedName("uuids") val uuids: List<String> = emptyList(),
+    )
 
     fun pack(slug: String): PackView =
         gson.fromJson(get("/v1/packs/$slug"), PackView::class.java)
