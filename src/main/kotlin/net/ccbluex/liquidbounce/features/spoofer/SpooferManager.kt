@@ -44,7 +44,6 @@ object SpooferManager : Config("Spoofer") {
 
     init {
         tree(SpooferResourcePack)
-        tree(SpooferBungeeCord)
         tree(SpooferFingerprint)
 
         if (usesExploitPreventer) {

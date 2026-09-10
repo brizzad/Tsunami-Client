@@ -131,7 +131,7 @@ argument: every module under `exploit`, `world`, `fun`, and all of
 ## What this does not cover
 
 The module tree is not the whole strip. These also carry cheat machinery and
-need their own pass. **Checked 2026-09-10: two of the five have had it.**
+need their own pass. **Checked 2026-09-10: three of the five have had it.**
 
 | Subsystem | What it is | State on `main` |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ need their own pass. **Checked 2026-09-10: two of the five have had it.**
 | `utils/aiming/` | rotation spoofing used by the combat modules | **39 files, intact and initialized** |
 | `script/` | the ScriptAPI, which could re-add anything removed here | **gone** (2026-09-10) |
 | `features/blink/` | packet delay | 3 files, initialized |
-| `features/spoofer/` | client/server spoofing | 6 files, config-rooted |
+| `features/spoofer/` | client/server spoofing | 4 files; the cheat half is gone (2026-09-10) |
 
 `LiquidBounce.kt` `initializeManagers` touches `RotationManager`, `BlinkManager`
 and `PostRotationExecutor`. None of it sits behind a dev flag. The one call that

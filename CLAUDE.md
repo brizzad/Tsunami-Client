@@ -858,6 +858,13 @@ Facts that cost a whole debugging round because they were not written down:
 
 ## Live issues to know about
 
+- **The BungeeCord spoofer is gone** (2026-09-10). `SpooferBungeeCord` rewrote the
+  handshake address to `"<address> <host> <uuid>"` with a `CustomUuid`
+  field, which on a proxy that trusts handshake-forwarded identity is logging in as
+  somebody else. It went with `MixinClientIntentionPacket`, whose only job it was.
+  **`SpooferFingerprint` and `SpooferResourcePack` stay** - the first gives each
+  UUID its own resource-pack cache so a server cannot fingerprint you across
+  accounts, which is the opposite kind of feature.
 - **The ScriptAPI is gone** (2026-09-10). It was a live cheat surface - `script/`
   auto-loaded any JavaScript from `<gameDir>/Tsunami/scripts/` and handed it
   aiming, attack, strafe and unrestricted reflection bindings - and Nathan chose

@@ -92,7 +92,6 @@
     "minecraft.item.MixinItemStack",
     "minecraft.network.MixinAddressCheck",
     "minecraft.network.MixinClientHandshakePacketListenerImplMixin",
-    "minecraft.network.MixinClientIntentionPacket",
     "minecraft.network.MixinClientPacketListener",
     "minecraft.network.MixinConnection",
     "minecraft.network.MixinFriendlyByteBuf",

@@ -414,7 +414,6 @@
   "tsunami.module.consoleSpammer.description": "Опис спамера консолі",
   "tsunami.module.autoQueue.description": "Опис автоматичної черги",
   "tsunami.module.chams.description": "Опис Chams-ів",
-  "tsunami.module.bungeeSpoofer.description": "Опис підробки Bungee",
   "tsunami.module.customAmbience.description": "Опис кастомної атмосфери",
   "tsunami.module.bedPlates.description": "Опис ліжкових пластин",
   "tsunami.module.targetStrafe.description": "Опис цільового страфу",

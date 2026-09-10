@@ -5,28 +5,6 @@ reproduce it and how it was confirmed, so nobody has to rediscover it.
 
 ---
 
-## The BungeeCord spoofer is a player-impersonation exploit
-
-**Found 2026-09-08 while removing the client-brand spoofer. Not acted on — it
-needs Nathan's call. It is now the only one of these left: the ScriptAPI, the
-other finding of this shape, was deleted on 2026-09-10.**
-
-`SpooferBungeeCord` rewrites the handshake address to
-`"<address>\u0000<host>\u0000<uuid>"`, and `SpooferBungeeCord.CustomUuid` lets
-you put **any UUID you like** in that last field. On a proxy that trusts
-handshake-forwarded identity and is not firewalled off from the internet — which
-is the classic BungeeCord misconfiguration — that is logging in as somebody else.
-
-It is not what Nathan asked to remove; he pointed at the client-brand spoofer and
-the "Auto Config" switch, which are gone. But it is squarely in the category the
-fork exists to be rid of, and it is worse than the thing that was reported: a
-brand spoofer lies about what you are running, this one lies about who you are.
-
-Its UI went with the spoofer widget on the multiplayer screen, so nothing exposes
-it any more — but the code still runs off `spoofer.json`, which a user can edit.
-
----
-
 ## ClickGUI commits only the first setting change per module selection
 
 **Fixed and committed (`035a0d046`); not yet checked in a running client.**
