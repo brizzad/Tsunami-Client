@@ -113,7 +113,6 @@ import net.ccbluex.liquidbounce.features.module.modules.render.hats.ModuleHats
 import net.ccbluex.liquidbounce.features.module.modules.render.hitfx.ModuleHitFX
 import net.ccbluex.liquidbounce.features.module.modules.render.nametags.ModuleNametags
 import net.ccbluex.liquidbounce.features.module.modules.render.totemeffect.ModuleTotemEffect
-import net.ccbluex.liquidbounce.script.ScriptApiRequired
 import net.ccbluex.liquidbounce.utils.client.clientStartDurationMs
 import net.ccbluex.liquidbounce.utils.client.inGame
 import net.ccbluex.liquidbounce.utils.client.logger
@@ -443,15 +442,12 @@ object ModuleManager : EventListener, Collection<ClientModule> by modules {
      * This is being used by UltralightJS for the implementation of the ClickGUI. DO NOT REMOVE!
      */
     @JvmName("getCategories")
-    @ScriptApiRequired
     fun getCategories() = ModuleCategories.entries.mapToArray { it.tag }
 
     @JvmName("getModules")
-    @ScriptApiRequired
     fun getModules(): Collection<ClientModule> = modules
 
     @JvmName("getModuleByName")
-    @ScriptApiRequired
     fun getModuleByName(module: String) = find { it.name.equals(module, true) }
 
     operator fun get(moduleName: String) = modules.find { it.name.equals(moduleName, true) }

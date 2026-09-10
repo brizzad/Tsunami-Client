@@ -131,19 +131,19 @@ argument: every module under `exploit`, `world`, `fun`, and all of
 ## What this does not cover
 
 The module tree is not the whole strip. These also carry cheat machinery and
-need their own pass. **Checked 2026-09-07: one of the five has had it.**
+need their own pass. **Checked 2026-09-10: two of the five have had it.**
 
 | Subsystem | What it is | State on `main` |
 | --- | --- | --- |
 | `deeplearn/` | the TensorFlow rotation system, i.e. aimbot infrastructure | **gone** |
 | `utils/aiming/` | rotation spoofing used by the combat modules | **39 files, intact and initialized** |
-| `script/` | the ScriptAPI, which can re-add anything removed here | **23 files, intact and auto-loading** |
+| `script/` | the ScriptAPI, which could re-add anything removed here | **gone** (2026-09-10) |
 | `features/blink/` | packet delay | 3 files, initialized |
 | `features/spoofer/` | client/server spoofing | 6 files, config-rooted |
 
 `LiquidBounce.kt` `initializeManagers` touches `RotationManager`, `BlinkManager`
-and `PostRotationExecutor`; `initializeFeatures` calls `ScriptManager.loadAll`.
-None of it sits behind a dev flag.
+and `PostRotationExecutor`. None of it sits behind a dev flag. The one call that
+used to be here, `initializeFeatures` -> `ScriptManager.loadAll`, is gone.
 
 Blink and the spoofers are supporting machinery with no user-facing entry point.
 The aiming utilities are also load-bearing for kept code — `MlgHelper`'s block

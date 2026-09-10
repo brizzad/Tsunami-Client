@@ -39,7 +39,6 @@ import net.ccbluex.liquidbounce.features.command.commands.client.CommandPacks
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandLocalConfig
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandProfile
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandPanic
-import net.ccbluex.liquidbounce.features.command.commands.client.CommandScript
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandTargets
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandToggle
 import net.ccbluex.liquidbounce.features.command.commands.client.CommandValue
@@ -64,7 +63,6 @@ import net.ccbluex.liquidbounce.features.command.commands.translate.CommandAutoT
 import net.ccbluex.liquidbounce.features.command.commands.translate.CommandTranslate
 import net.ccbluex.liquidbounce.features.misc.HideAppearance
 import net.ccbluex.liquidbounce.lang.translation
-import net.ccbluex.liquidbounce.script.ScriptApiRequired
 import net.ccbluex.liquidbounce.utils.text.asPlainText
 import net.ccbluex.liquidbounce.utils.text.joinToText
 import net.ccbluex.liquidbounce.utils.client.logger
@@ -139,7 +137,6 @@ object CommandManager : Collection<Command> by commandSet {
             CommandConfig,
             CommandLocalConfig,
             CommandProfile,
-            CommandScript,
             CommandSay,
             CommandFakePlayer,
             CommandDebug,
@@ -224,7 +221,6 @@ object CommandManager : Collection<Command> by commandSet {
      *
      * @param cmd The command. If there is no command in it (it is empty or only whitespaces), this method is a no op
      */
-    @ScriptApiRequired
     @JvmName("execute")
     fun execute(cmd: String) {
         val args = tokenizeCommand(cmd).tokens

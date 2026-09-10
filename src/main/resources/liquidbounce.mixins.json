@@ -166,10 +166,6 @@
     "realms.MixinRealmsAvailabilityAccessor",
     "realms.MixinRealmsClientAccessor",
     "sodium.MixinSodiumBlockRenderer",
-    "truffle.MixinCallerSensitiveDetection",
-    "truffle.MixinCommonJSRequireBuiltin",
-    "truffle.MixinNpmCompatibleESModuleLoader",
-    "truffle.MixinTruffleLanguage",
     "viaversion.MixinPacketWrapper"
   ],
   "server": [],

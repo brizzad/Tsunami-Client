@@ -64,7 +64,6 @@ import net.ccbluex.liquidbounce.render.FontManager
 import net.ccbluex.liquidbounce.render.HAS_AMD_VEGA_APU
 import net.ccbluex.liquidbounce.render.atlas.ItemImageAtlas
 import net.ccbluex.liquidbounce.render.engine.BlurEffectRenderer
-import net.ccbluex.liquidbounce.script.ScriptManager
 import net.ccbluex.liquidbounce.utils.aiming.PostRotationExecutor
 import net.ccbluex.liquidbounce.utils.aiming.RotationManager
 import net.ccbluex.liquidbounce.utils.block.ChunkScanner
@@ -208,7 +207,7 @@ object LiquidBounce : EventListener {
 
         // Initialize managers and features
         Client
-        initializeManagers(workerDispatcher, renderThreadDispatcher)
+        initializeManagers(renderThreadDispatcher)
         initializeFeatures()
         initializeResources(workerDispatcher)
         prepareGuiStage(renderThreadDispatcher)
@@ -245,16 +244,8 @@ object LiquidBounce : EventListener {
      * Initializes managers for Event Listener registration.
      */
     private suspend fun initializeManagers(
-        workerDispatcher: CoroutineDispatcher,
         renderThreadDispatcher: CoroutineDispatcher,
     ) = withContext(renderThreadDispatcher) {
-        // Script system
-        val scriptEngineJob = launch(workerDispatcher) {
-            runCatching(ScriptManager::initializeEngine).onFailure { error ->
-                logger.error("[ScriptAPI] Failed to initialize script engine.", error)
-            }
-        }
-
         // Config
         ConfigSystem
 
@@ -285,22 +276,15 @@ object LiquidBounce : EventListener {
         PostRotationExecutor
         ServerObserver
         ItemImageAtlas
-
-        scriptEngineJob.join()
     }
 
     /**
-     * Initializes in-built and script features.
+     * Initializes in-built features.
      */
     private fun initializeFeatures() {
         // Register commands and modules
         CommandManager.registerInbuilt()
         ModuleManager.registerInbuilt()
-
-        // Load user scripts
-        runCatching(ScriptManager::loadAll).onFailure { error ->
-            logger.error("ScriptManager was unable to load scripts.", error)
-        }
     }
 
     /**

@@ -34,7 +34,6 @@ import net.ccbluex.liquidbounce.features.command.builder.CommandBuilder
 import net.ccbluex.liquidbounce.features.global.GlobalSettingsTarget
 import net.ccbluex.liquidbounce.features.module.ModuleManager
 import net.ccbluex.liquidbounce.lang.LanguageManager
-import net.ccbluex.liquidbounce.script.ScriptManager
 import net.ccbluex.liquidbounce.utils.text.asPlainText
 import net.ccbluex.liquidbounce.utils.client.chat
 import net.ccbluex.liquidbounce.utils.client.mc
@@ -150,17 +149,6 @@ object CommandDebug : Command.Factory {
         add("activeModules", JsonArray().apply {
             ModuleManager.filter { it.running }.forEach { module ->
                 add(JsonPrimitive(module.name))
-            }
-        })
-
-        add("scripts", JsonArray().apply {
-            ScriptManager.scripts.forEach { script ->
-                add(JsonObject().apply {
-                    addProperty("name", script.scriptName)
-                    addProperty("version", script.scriptVersion)
-                    addProperty("author", script.scriptAuthors.joinToString(", "))
-                    addProperty("path", script.file.path)
-                })
             }
         })
 
