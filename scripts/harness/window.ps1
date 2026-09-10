@@ -2,6 +2,7 @@
 # Usage: powershell -File mc.ps1 -Action shot -Out foo.png
 #        powershell -File mc.ps1 -Action click -X 283 -Y 256
 #        powershell -File mc.ps1 -Action key -Scan 0x36
+#        powershell -File mc.ps1 -Action chord -Mod 0x3D -Scan 0x22   # F3+G
 #        powershell -File mc.ps1 -Action type -Text "FullBright"
 #        powershell -File mc.ps1 -Action use -X 640 -Y 400   # right click, uses the held item
 param(
@@ -10,6 +11,7 @@ param(
     [int]$X = 0,
     [int]$Y = 0,
     [string]$Scan = "0x36",
+    [string]$Mod = "0x3D",
     [string]$Text = "",
     [int]$Wait = 0
 )
@@ -51,6 +53,8 @@ public class MCW {
   }
   public static string Title(IntPtr h) { int n=GetWindowTextLength(h); var sb=new StringBuilder(n+1); GetWindowText(h,sb,sb.Capacity); return sb.ToString(); }
   public static void Focus(IntPtr h){ MoveWindow(h,60,60,1280,800,true); SetForegroundWindow(h); System.Threading.Thread.Sleep(900); }
+  public static void Down(ushort s){ var a=new INPUT[1]; a[0].type=1; a[0].ki.wScan=s; a[0].ki.dwFlags=8; SendInput(1,a,Marshal.SizeOf(typeof(INPUT))); }
+  public static void Up(ushort s){ var a=new INPUT[1]; a[0].type=1; a[0].ki.wScan=s; a[0].ki.dwFlags=8|2; SendInput(1,a,Marshal.SizeOf(typeof(INPUT))); }
   public static void Tap(ushort s){ var a=new INPUT[1]; a[0].type=1; a[0].ki.wScan=s; a[0].ki.dwFlags=8; SendInput(1,a,Marshal.SizeOf(typeof(INPUT)));
     System.Threading.Thread.Sleep(80); var b=new INPUT[1]; b[0].type=1; b[0].ki.wScan=s; b[0].ki.dwFlags=8|2; SendInput(1,b,Marshal.SizeOf(typeof(INPUT))); }
   public static void Type(string t){ foreach(char c in t){ var a=new INPUT[1]; a[0].type=1; a[0].ki.wScan=c; a[0].ki.dwFlags=4; SendInput(1,a,Marshal.SizeOf(typeof(INPUT)));
@@ -80,5 +84,6 @@ switch ($Action) {
     "click" { [MCW]::Focus($h); [MCW]::Click($h, $X, $Y); if ($Wait -gt 0) { Start-Sleep -Seconds $Wait }; [MCW]::Shot($h, $Out); Write-Output "clicked $X,$Y -> $Out" }
     "use"   { [MCW]::Focus($h); [MCW]::Use($h, $X, $Y); if ($Wait -gt 0) { Start-Sleep -Seconds $Wait }; [MCW]::Shot($h, $Out); Write-Output "used $X,$Y -> $Out" }
     "key"   { [MCW]::Focus($h); [MCW]::Tap([Convert]::ToUInt16($Scan,16)); if ($Wait -gt 0) { Start-Sleep -Seconds $Wait }; [MCW]::Shot($h, $Out); Write-Output "key $Scan -> $Out" }
+    "chord" { [MCW]::Focus($h); [MCW]::Down([Convert]::ToUInt16($Mod,16)); Start-Sleep -Milliseconds 150; [MCW]::Tap([Convert]::ToUInt16($Scan,16)); Start-Sleep -Milliseconds 150; [MCW]::Up([Convert]::ToUInt16($Mod,16)); if ($Wait -gt 0) { Start-Sleep -Seconds $Wait }; Write-Output "chord $Mod+$Scan sent" }
     "type"  { [MCW]::Focus($h); [MCW]::Type($Text); if ($Wait -gt 0) { Start-Sleep -Seconds $Wait }; [MCW]::Shot($h, $Out); Write-Output "typed -> $Out" }
 }

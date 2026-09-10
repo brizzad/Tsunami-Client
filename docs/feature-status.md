@@ -272,7 +272,7 @@ OpenGL with the toggle stored as on rewrote the option to `vulkan` while running
 | Titles / nametags | present | `BetterTitle`, `Nametags` |
 | Player health | done | bundled: Player Health Indicators `1.1.2` (MIT); replaced the `Nametags` Health text part |
 | Particle toggle | present | `Particles` |
-| Chunk borders | done | frame diff 7.55 |
+| Chunk borders | done | a switch for vanilla's own, kept in step with F3+G; see below |
 | Block outline | present | `BlockOutline` |
 | Smooth zoom | present | `Zoom` |
 | Item counter | done | `{session.held.count}` / `.total`, checked against 42 cobblestone |
@@ -319,6 +319,36 @@ reason and a retry, the installed half is read from disk and still works.
 **There is no submit and no upload anywhere in it**, and there must not be until
 Phase 3 comes off hold. A GUI is exactly where one gets added to make a demo look
 finished.
+
+**ChunkBorders became a switch for vanilla's own, 2026-09-10.** It used to draw
+its own lines from the player's coordinates, with colour, width, span and grid
+settings. Vanilla's version is better - it marks the section grid and the cell
+borders and follows the real world height - so the module now toggles
+`DebugScreenEntries.CHUNK_BORDERS` and draws nothing itself. The settings went
+with the drawing.
+
+The interesting half is that the same setting now has two switches, and they
+cannot disagree. `ChunkBorderSync` is a plain always-running `EventListener` -
+not a handler on the module, which would only fire while the module was already
+on, and so could never notice F3+G switching borders *on*. Entering a world
+pushes the module's state onto vanilla, because a module travels in a profile and
+vanilla's `debug-profile.json` does not; after that vanilla wins, which is what
+keeps the ClickGUI switch showing what is actually on screen.
+
+**"On" means any status but `NEVER`, not `isCurrentlyEnabled`.** F3+G sets
+`IN_OVERLAY` while the debug overlay is up and `ALWAYS_ON` while it is not, so
+reading "is it drawing right now" would switch the module off every time the
+player closed F3.
+
+Driven in a running client on 2026-09-10, both directions and the awkward cases:
+module on/off moved vanilla's own `debug-profile.json` to `alwaysOn`/`never`;
+F3+G moved the module; F3+G with the overlay open produced `inOverlay` and
+closing F3 did **not** flap the module off; a deliberate startup divergence
+(module off, vanilla `inOverlay`) resolved to the module on world entry; and a
+toggle made at the title screen stuck rather than reverting - which it did not
+before the `inGame` gate was added, found by testing rather than by reading.
+Frame diff 6.66 against a same-scene baseline, with the borders visible in the
+"on" capture and absent in the "off" one.
 
 **The minimap is not a port of Xaero's, and should not become one.** The fork
 already ships a complete minimap — `MinimapHudComponent` with its own chunk
